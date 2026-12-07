@@ -14,11 +14,11 @@ window.SWD_APPS = [
     name: "Smart Leasing",
     category: "Finance",
     icon: "🏢",
-    url: "http://smartleasing.com:96",
+    url: "http://192.168.66.28:96",
     status: "live",
     ping: true,
     points: [
-      "Live on LAN (.28, port 96)",
+      "Live on LAN (port 96)",
       "SSL cert requested – HTTPS pending",
       "Dunning + revenue tiers in build"
     ]
@@ -39,9 +39,9 @@ window.SWD_APPS = [
     name: "MC Review (NFA Portal)",
     category: "Procurement",
     icon: "✅",
-    url: "http://2023-DT1:5094",
+    url: "",
     status: "live",
-    ping: true,
+    ping: false,
     points: [
       "Live – 4-page NFA workflow",
       "QMS sync + PDF export working"
@@ -77,7 +77,7 @@ window.SWD_APPS = [
     name: "SmartDesk",
     category: "Employee",
     icon: "🧑‍💼",
-    url: "http://www.smartdesk.com:92",
+    url: "http://192.168.66.28:92",
     status: "uat",
     ping: true,
     points: [
