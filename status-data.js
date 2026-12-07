@@ -149,12 +149,12 @@ window.SWD_APPS = [
     ]
   },
   {
-    name: "Novade SWD",
+    name: "SWD Quality (Novade)",
     category: "Projects",
     icon: "🏗️",
-    url: "",
+    url: "http://192.168.66.28:5055",
     status: "dev",
-    ping: false,
+    ping: true,
     points: [
       "Rebuilding Novade in-house",
       "Multi-account data clone next",
@@ -165,9 +165,9 @@ window.SWD_APPS = [
     name: "M3M 1.O",
     category: "Projects",
     icon: "🏙️",
-    url: "",
+    url: "http://192.168.66.28:5000",
     status: "dev",
-    ping: false,
+    ping: true,
     points: [
       "Replacing vendor BCG-M3M app",
       "DPR data migration ongoing",
