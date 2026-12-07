@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWD Applications</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="backdrop"><span></span><span></span><span></span></div>
+
+  <main class="launch">
+    <div>
+      <span class="badge">● Smart World Developers · IT</span>
+      <h1>All our applications,<br /><em>one place.</em></h1>
+      <p>Open any internal app and see at a glance what's live, what's in UAT and what's still being built.</p>
+
+      <a class="big-btn" href="apps.html" target="_blank" rel="noopener">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Open Applications
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+      </a>
+
+      <div class="mini-stats" id="stats"></div>
+    </div>
+  </main>
+
+  <script src="status-data.js"></script>
+  <script>
+    const labels = { live: "Live", uat: "UAT / Go-live pending", dev: "In development", hold: "On hold" };
+    const counts = {};
+    (window.SWD_APPS || []).forEach(a => counts[a.status] = (counts[a.status] || 0) + 1);
+    document.getElementById("stats").innerHTML = Object.keys(labels)
+      .filter(k => counts[k])
+      .map(k => `<span class="pill"><span class="dot ${k}"></span>${counts[k]} ${labels[k]}</span>`)
+      .join("");
+  </script>
+</body>
+</html>
