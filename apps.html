@@ -85,12 +85,12 @@
         .map((a, i) => ({ ...a, i }))
         .filter(a => filter === "all" || a.status === filter)
         .filter(a => !query || (a.name + " " + a.category + " " + a.points.join(" ")).toLowerCase().includes(query))
-        .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+        .sort((a, b) => (!!a.apis - !!b.apis) || ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
 
       document.getElementById("gridTitle").textContent = filter === "all" ? "All applications" : META[filter].label;
       document.getElementById("empty").style.display = list.length ? "none" : "block";
       document.getElementById("grid").innerHTML = list.map((a, n) => `
-        <article class="card ${a.status}" style="animation-delay:${n * 45}ms">
+        <article class="card ${a.status}${a.apis ? " wide" : ""}" style="animation-delay:${n * 45}ms">
           <div class="card-head">
             <div class="icon">${a.icon || "🧩"}</div>
             <div>
@@ -99,7 +99,7 @@
             </div>
           </div>
 
-          ${a.url
+          ${a.apis ? "" : a.url
             ? `<a class="open-btn" href="${esc(a.url)}" target="_blank" rel="noopener">Open
                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`
             : `<span class="open-btn disabled">Link coming soon</span>`}
@@ -110,8 +110,25 @@
           </div>
 
           <ul class="points">${a.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+          ${a.apis ? renderApis(a.apis) : ""}
         </article>`).join("");
       applyPings();
+    }
+
+    /* grouped API link list (used by the QMS PR Sync card) */
+    function renderApis(apis) {
+      const groups = {};
+      apis.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
+      return `<details class="apis" open><summary>All API links <span>${apis.length}</span></summary>
+        <div class="api-cols">${Object.entries(groups).map(([g, items]) => `<div class="api-box">
+          <div class="api-group">${esc(g)}</div>
+          ${items.map(x => `<div class="api-row">
+              <span class="api-label" title="${esc(x.url)}">${esc(x.label)}</span>
+              ${x.url
+                ? `<a class="api-open" href="${esc(x.url)}" target="_blank" rel="noopener">Open ↗</a>`
+                : `<span class="api-open pending">Pending</span>`}
+            </div>`).join("")}</div>`).join("")}</div>
+      </details>`;
     }
 
     /* real-time server check (runs in the viewer's browser, on the LAN) */

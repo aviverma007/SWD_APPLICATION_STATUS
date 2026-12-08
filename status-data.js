@@ -198,5 +198,49 @@ window.SWD_APPS = [
       "Superseded by VendorGlobe API",
       "SAP network error unresolved"
     ]
+  },
+  {
+    name: "APIs",
+    category: "SAP · SFDC · VendorGlobe · Helpdesk",
+    icon: "🔌",
+    url: "",
+    status: "live",
+    ping: false,
+    points: [
+      "All integration endpoints in one list",
+      "Pending = link not shared yet"
+    ],
+    /* All API links we use: group | label | url ("" = pending) */
+    apis: [
+      { group: "QMS PR Sync (.34)", label: "Service home",            url: "http://192.168.66.34:5002" },
+
+      { group: "VendorGlobe API (.28)", label: "Health check",        url: "http://192.168.66.28:5002/health" },
+      { group: "VendorGlobe API (.28)", label: "PR report page",      url: "http://192.168.66.28:5002/" },
+      { group: "VendorGlobe API (.28)", label: "NFA TAT page",        url: "http://192.168.66.28:5002/nfatat" },
+      { group: "VendorGlobe API (.28)", label: "NFA returned page",   url: "http://192.168.66.28:5002/nfatat/returned" },
+      { group: "VendorGlobe API (.28)", label: "PR data – from DB",   url: "http://192.168.66.28:5002/db/pr" },
+      { group: "VendorGlobe API (.28)", label: "NFA TAT – from DB",   url: "http://192.168.66.28:5002/db/nfatat" },
+      { group: "VendorGlobe API (.28)", label: "PR data – SAP feed",  url: "http://192.168.66.28:5002/api/data" },
+      { group: "VendorGlobe API (.28)", label: "NFA TAT – SAP feed",  url: "http://192.168.66.28:5002/nfatat/data" },
+      { group: "VendorGlobe API (.28)", label: "PR → PO data",        url: "http://192.168.66.28:5002/pr2po/data" },
+      { group: "VendorGlobe API (.28)", label: "PR → PO health",      url: "http://192.168.66.28:5002/pr2po/health" },
+
+      { group: "VendorGlobe (vendor)", label: "SAP PR Report",        url: "https://smartworlddevelopersonline.com/SapPrReport.php" },
+      { group: "VendorGlobe (vendor)", label: "SAP PR NFA TAT Report", url: "https://smartworlddevelopersonline.com/SapPrNFATatReport.php" },
+
+      { group: "SAP OData (PS4)", label: "Purchase dashboard service", url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/" },
+      { group: "SAP OData (PS4)", label: "Service metadata",          url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/$metadata" },
+      { group: "SAP OData (PS4)", label: "PO data (PO_DATASet)",      url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PO_DATASet?$format=json" },
+      { group: "SAP OData (PS4)", label: "PR data (PR_DATASet)",      url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PR_DATASet?$format=json" },
+      { group: "SAP OData (PS4)", label: "PR to PO service (zpr2po)", url: "" },
+      { group: "SAP OData (PS4)", label: "PDRN service (ZSD_PDRN)",   url: "" },
+
+      { group: "Salesforce (SFDC)", label: "Bookings report",         url: "https://smartworld.my.salesforce.com/lightning/r/Report/00OJ3000000vGGHMA2/view" },
+      { group: "Salesforce (SFDC)", label: "Case delta API",          url: "" },
+
+      { group: "ServiceDesk Plus", label: "IT helpdesk portal",       url: "https://sdpondemand.manageengine.com/app/itdesk/" },
+      { group: "ServiceDesk Plus", label: "Requests API (v3)",        url: "https://sdpondemand.manageengine.com/app/itdesk/api/v3/requests" }
+    ]
+
   }
 ];
