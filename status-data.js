@@ -7,7 +7,7 @@
    ping   : true  -> page checks if the server answers (live dot)
    points : 2–3 short status points
    ========================================================================= */
-window.SWD_LAST_UPDATED = "07 Dec 2026";
+window.SWD_LAST_UPDATED = "08 Dec 2026";
 
 window.SWD_APPS = [
   {
@@ -224,6 +224,17 @@ window.SWD_APPS = [
       { group: "VendorGlobe API (.28)", label: "NFA TAT – SAP feed",  url: "http://192.168.66.28:5002/nfatat/data" },
       { group: "VendorGlobe API (.28)", label: "PR → PO data",        url: "http://192.168.66.28:5002/pr2po/data" },
       { group: "VendorGlobe API (.28)", label: "PR → PO health",      url: "http://192.168.66.28:5002/pr2po/health" },
+      { group: "VendorGlobe API (.28)", label: "Open PRs",            url: "http://192.168.66.28:5002/pr2po/openpr" },
+      { group: "VendorGlobe API (.28)", label: "SAP PR → PO (live)",  url: "http://192.168.66.28:5002/sappr2po" },
+      { group: "VendorGlobe API (.28)", label: "Collections data",    url: "http://192.168.66.28:5002/collections/data" },
+      { group: "VendorGlobe API (.28)", label: "Collections health",  url: "http://192.168.66.28:5002/collections/health" },
+
+      { group: "SAP feeds in SQL (VendorGlobe .28)", label: "PDRN rows",          url: "http://192.168.66.28:5002/pdrn/rows" },
+      { group: "SAP feeds in SQL (VendorGlobe .28)", label: "Inventory rows",     url: "http://192.168.66.28:5002/invr/rows" },
+      { group: "SAP feeds in SQL (VendorGlobe .28)", label: "Receipts rows",      url: "http://192.168.66.28:5002/zrec/rows" },
+      { group: "SAP feeds in SQL (VendorGlobe .28)", label: "Cost – non-project", url: "http://192.168.66.28:5002/zalr_np/rows" },
+      { group: "SAP feeds in SQL (VendorGlobe .28)", label: "Cost – project",     url: "http://192.168.66.28:5002/zalr_pj/rows" },
+      { group: "SAP feeds in SQL (VendorGlobe .28)", label: "DAPP rows",          url: "http://192.168.66.28:5002/zdapp/rows" },
 
       { group: "VendorGlobe (vendor)", label: "SAP PR Report",        url: "https://smartworlddevelopersonline.com/SapPrReport.php" },
       { group: "VendorGlobe (vendor)", label: "SAP PR NFA TAT Report", url: "https://smartworlddevelopersonline.com/SapPrNFATatReport.php" },
@@ -232,8 +243,13 @@ window.SWD_APPS = [
       { group: "SAP OData (PS4)", label: "Service metadata",          url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/$metadata" },
       { group: "SAP OData (PS4)", label: "PO data (PO_DATASet)",      url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PO_DATASet?$format=json" },
       { group: "SAP OData (PS4)", label: "PR data (PR_DATASet)",      url: "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PR_DATASet?$format=json" },
-      { group: "SAP OData (PS4)", label: "PR to PO service (zpr2po)", url: "" },
-      { group: "SAP OData (PS4)", label: "PDRN service (ZSD_PDRN)",   url: "" },
+
+      { group: "SAP live services (PS4)", label: "PR to PO (zpr2po)",          url: "https://192.168.26.31:20400/sap/zpr2po" },
+      { group: "SAP live services (PS4)", label: "PDRN (zpdrn)",               url: "https://192.168.26.31:20400/sap/zpdrn" },
+      { group: "SAP live services (PS4)", label: "Inventory (zinvr)",          url: "https://192.168.26.31:20400/sap/zinvr" },
+      { group: "SAP live services (PS4)", label: "Receipts / collections (zrec)", url: "https://192.168.26.31:20400/sap/zrec" },
+      { group: "SAP live services (PS4)", label: "Budget & cost (zalr)",       url: "https://192.168.26.31:20400/sap/zalr" },
+      { group: "SAP live services (PS4)", label: "Demand / DAPP (zdapp)",      url: "https://192.168.26.31:20400/sap/zdapp" },
 
       { group: "Salesforce (SFDC)", label: "Bookings report",         url: "https://smartworld.my.salesforce.com/lightning/r/Report/00OJ3000000vGGHMA2/view" },
       { group: "Salesforce (SFDC)", label: "Case delta API",          url: "" },
