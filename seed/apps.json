@@ -8,12 +8,12 @@
       "category": "Finance",
       "icon": "🏢",
       "url": "http://192.168.66.28:96",
-      "status": "live",
       "points": [
         "Live on LAN (port 96)",
         "SSL cert requested – HTTPS pending",
         "Dunning + revenue tiers in build"
-      ]
+      ],
+      "column": "live"
     },
     {
       "id": "a2",
@@ -21,11 +21,11 @@
       "category": "Finance",
       "icon": "🧾",
       "url": "",
-      "status": "live",
       "points": [
         "Live since 27 Oct 2026",
         "User walkthrough done"
-      ]
+      ],
+      "column": "live"
     },
     {
       "id": "a3",
@@ -33,11 +33,11 @@
       "category": "Procurement",
       "icon": "✅",
       "url": "",
-      "status": "live",
       "points": [
         "Live – 4-page NFA workflow",
         "QMS sync + PDF export working"
-      ]
+      ],
+      "column": "live"
     },
     {
       "id": "a4",
@@ -45,12 +45,12 @@
       "category": "Integration",
       "icon": "🔗",
       "url": "http://192.168.66.28:5002/health",
-      "status": "live",
       "points": [
         "Live service on .28 (port 5002)",
         "SAP OData PR/PO sync running",
         "SM59 cutover from .34 pending"
-      ]
+      ],
+      "column": "live"
     },
     {
       "id": "a5",
@@ -58,12 +58,12 @@
       "category": "Analytics",
       "icon": "📊",
       "url": "http://192.168.66.28:3000",
-      "status": "uat",
       "points": [
         "Build complete",
         "Go-live awaiting Amit Sharma sign-off",
         "Live SAP feeds after Basis TR move"
-      ]
+      ],
+      "column": "uat"
     },
     {
       "id": "a6",
@@ -71,12 +71,12 @@
       "category": "Employee",
       "icon": "🧑‍💼",
       "url": "http://192.168.66.28:92",
-      "status": "uat",
       "points": [
         "App working on .28",
         "Launch waiting on HR go-ahead",
         "Final team walkthrough pending"
-      ]
+      ],
+      "column": "uat"
     },
     {
       "id": "a7",
@@ -84,12 +84,12 @@
       "category": "HR",
       "icon": "🎯",
       "url": "http://192.168.66.28:3100",
-      "status": "uat",
       "points": [
         "Moved to .28 server",
         "2nd HR UAT pending",
         "User Management module added"
-      ]
+      ],
+      "column": "uat"
     },
     {
       "id": "a8",
@@ -97,11 +97,11 @@
       "category": "SAP",
       "icon": "📑",
       "url": "",
-      "status": "uat",
       "points": [
         "Development complete",
         "Go-live approval pending"
-      ]
+      ],
+      "column": "uat"
     },
     {
       "id": "a9",
@@ -109,11 +109,11 @@
       "category": "IT",
       "icon": "🗂️",
       "url": "http://192.168.66.28:4000",
-      "status": "dev",
       "points": [
         "Running on .28 (port 4000)",
         "Helpdesk ticket feed in progress"
-      ]
+      ],
+      "column": "rest"
     },
     {
       "id": "aa",
@@ -121,12 +121,12 @@
       "category": "IT",
       "icon": "📈",
       "url": "http://192.168.66.28:4100",
-      "status": "dev",
       "points": [
         "10-tab IT KPI app in build",
         "SLA tab on ServiceDesk API",
         "Compliance data awaited"
-      ]
+      ],
+      "column": "rest"
     },
     {
       "id": "ab",
@@ -134,11 +134,11 @@
       "category": "Infra",
       "icon": "🛰️",
       "url": "http://192.168.66.28:4200",
-      "status": "dev",
       "points": [
         "Test run on .28",
         "Adding all devices (CCTV, PCs)"
-      ]
+      ],
+      "column": "rest"
     },
     {
       "id": "ac",
@@ -146,12 +146,12 @@
       "category": "Projects",
       "icon": "🏗️",
       "url": "http://192.168.66.28:5055",
-      "status": "dev",
       "points": [
         "Rebuilding Novade in-house",
         "Multi-account data clone next",
         "Archived photos later"
-      ]
+      ],
+      "column": "rest"
     },
     {
       "id": "ad",
@@ -159,12 +159,12 @@
       "category": "Projects",
       "icon": "🏙️",
       "url": "http://192.168.66.28:5000",
-      "status": "dev",
       "points": [
         "Replacing vendor BCG-M3M app",
         "DPR data migration ongoing",
         "Owner demo pending"
-      ]
+      ],
+      "column": "rest"
     },
     {
       "id": "ae",
@@ -172,12 +172,12 @@
       "category": "CRM",
       "icon": "📋",
       "url": "",
-      "status": "dev",
       "points": [
         "v4 Python gateway ready",
         "M3M & Smartworld data pending",
         "Server hosting pending"
-      ]
+      ],
+      "column": "rest"
     },
     {
       "id": "af",
@@ -185,11 +185,11 @@
       "category": "Integration",
       "icon": "🔄",
       "url": "http://192.168.66.34:5002",
-      "status": "hold",
       "points": [
         "Superseded by VendorGlobe API",
         "SAP network error unresolved"
-      ]
+      ],
+      "column": "rest"
     }
   ],
   "apis": [
@@ -197,223 +197,294 @@
       "id": "pg",
       "group": "QMS PR Sync (.34)",
       "label": "Service home",
-      "url": "http://192.168.66.34:5002"
+      "url": "http://192.168.66.34:5002",
+      "column": "apis"
     },
     {
       "id": "ph",
       "group": "VendorGlobe API (.28)",
       "label": "Health check",
-      "url": "http://192.168.66.28:5002/health"
+      "url": "http://192.168.66.28:5002/health",
+      "column": "apis"
     },
     {
       "id": "pi",
       "group": "VendorGlobe API (.28)",
       "label": "PR report page",
-      "url": "http://192.168.66.28:5002/"
+      "url": "http://192.168.66.28:5002/",
+      "column": "apis"
     },
     {
       "id": "pj",
       "group": "VendorGlobe API (.28)",
       "label": "NFA TAT page",
-      "url": "http://192.168.66.28:5002/nfatat"
+      "url": "http://192.168.66.28:5002/nfatat",
+      "column": "apis"
     },
     {
       "id": "pk",
       "group": "VendorGlobe API (.28)",
       "label": "NFA returned page",
-      "url": "http://192.168.66.28:5002/nfatat/returned"
+      "url": "http://192.168.66.28:5002/nfatat/returned",
+      "column": "apis"
     },
     {
       "id": "pl",
       "group": "VendorGlobe API (.28)",
       "label": "PR data – from DB",
-      "url": "http://192.168.66.28:5002/db/pr"
+      "url": "http://192.168.66.28:5002/db/pr",
+      "column": "apis"
     },
     {
       "id": "pm",
       "group": "VendorGlobe API (.28)",
       "label": "NFA TAT – from DB",
-      "url": "http://192.168.66.28:5002/db/nfatat"
+      "url": "http://192.168.66.28:5002/db/nfatat",
+      "column": "apis"
     },
     {
       "id": "pn",
       "group": "VendorGlobe API (.28)",
       "label": "PR data – SAP feed",
-      "url": "http://192.168.66.28:5002/api/data"
+      "url": "http://192.168.66.28:5002/api/data",
+      "column": "apis"
     },
     {
       "id": "po",
       "group": "VendorGlobe API (.28)",
       "label": "NFA TAT – SAP feed",
-      "url": "http://192.168.66.28:5002/nfatat/data"
+      "url": "http://192.168.66.28:5002/nfatat/data",
+      "column": "apis"
     },
     {
       "id": "pp",
       "group": "VendorGlobe API (.28)",
       "label": "PR → PO data",
-      "url": "http://192.168.66.28:5002/pr2po/data"
+      "url": "http://192.168.66.28:5002/pr2po/data",
+      "column": "apis"
     },
     {
       "id": "pq",
       "group": "VendorGlobe API (.28)",
       "label": "PR → PO health",
-      "url": "http://192.168.66.28:5002/pr2po/health"
+      "url": "http://192.168.66.28:5002/pr2po/health",
+      "column": "apis"
     },
     {
       "id": "pr",
       "group": "VendorGlobe API (.28)",
       "label": "Open PRs",
-      "url": "http://192.168.66.28:5002/pr2po/openpr"
+      "url": "http://192.168.66.28:5002/pr2po/openpr",
+      "column": "apis"
     },
     {
       "id": "ps",
       "group": "VendorGlobe API (.28)",
       "label": "SAP PR → PO (live)",
-      "url": "http://192.168.66.28:5002/sappr2po"
+      "url": "http://192.168.66.28:5002/sappr2po",
+      "column": "apis"
     },
     {
       "id": "pt",
       "group": "VendorGlobe API (.28)",
       "label": "Collections data",
-      "url": "http://192.168.66.28:5002/collections/data"
+      "url": "http://192.168.66.28:5002/collections/data",
+      "column": "apis"
     },
     {
       "id": "pu",
       "group": "VendorGlobe API (.28)",
       "label": "Collections health",
-      "url": "http://192.168.66.28:5002/collections/health"
+      "url": "http://192.168.66.28:5002/collections/health",
+      "column": "apis"
     },
     {
       "id": "pv",
       "group": "SAP feeds in SQL (VendorGlobe .28)",
       "label": "PDRN rows",
-      "url": "http://192.168.66.28:5002/pdrn/rows"
+      "url": "http://192.168.66.28:5002/pdrn/rows",
+      "column": "apis"
     },
     {
       "id": "pw",
       "group": "SAP feeds in SQL (VendorGlobe .28)",
       "label": "Inventory rows",
-      "url": "http://192.168.66.28:5002/invr/rows"
+      "url": "http://192.168.66.28:5002/invr/rows",
+      "column": "apis"
     },
     {
       "id": "px",
       "group": "SAP feeds in SQL (VendorGlobe .28)",
       "label": "Receipts rows",
-      "url": "http://192.168.66.28:5002/zrec/rows"
+      "url": "http://192.168.66.28:5002/zrec/rows",
+      "column": "apis"
     },
     {
       "id": "py",
       "group": "SAP feeds in SQL (VendorGlobe .28)",
       "label": "Cost – non-project",
-      "url": "http://192.168.66.28:5002/zalr_np/rows"
+      "url": "http://192.168.66.28:5002/zalr_np/rows",
+      "column": "apis"
     },
     {
       "id": "pz",
       "group": "SAP feeds in SQL (VendorGlobe .28)",
       "label": "Cost – project",
-      "url": "http://192.168.66.28:5002/zalr_pj/rows"
+      "url": "http://192.168.66.28:5002/zalr_pj/rows",
+      "column": "apis"
     },
     {
       "id": "p10",
       "group": "SAP feeds in SQL (VendorGlobe .28)",
       "label": "DAPP rows",
-      "url": "http://192.168.66.28:5002/zdapp/rows"
+      "url": "http://192.168.66.28:5002/zdapp/rows",
+      "column": "apis"
     },
     {
       "id": "p11",
       "group": "VendorGlobe (vendor)",
       "label": "SAP PR Report",
-      "url": "https://smartworlddevelopersonline.com/SapPrReport.php"
+      "url": "https://smartworlddevelopersonline.com/SapPrReport.php",
+      "column": "apis"
     },
     {
       "id": "p12",
       "group": "VendorGlobe (vendor)",
       "label": "SAP PR NFA TAT Report",
-      "url": "https://smartworlddevelopersonline.com/SapPrNFATatReport.php"
+      "url": "https://smartworlddevelopersonline.com/SapPrNFATatReport.php",
+      "column": "apis"
     },
     {
       "id": "p13",
       "group": "SAP OData (PS4)",
       "label": "Purchase dashboard service",
-      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/"
+      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/",
+      "column": "apis"
     },
     {
       "id": "p14",
       "group": "SAP OData (PS4)",
       "label": "Service metadata",
-      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/$metadata"
+      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/$metadata",
+      "column": "apis"
     },
     {
       "id": "p15",
       "group": "SAP OData (PS4)",
       "label": "PO data (PO_DATASet)",
-      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PO_DATASet?$format=json"
+      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PO_DATASet?$format=json",
+      "column": "apis"
     },
     {
       "id": "p16",
       "group": "SAP OData (PS4)",
       "label": "PR data (PR_DATASet)",
-      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PR_DATASet?$format=json"
+      "url": "https://192.168.26.31:20400/sap/opu/odata/sap/ZMM_PURCHASE_DASHBOARD_SRV/PR_DATASet?$format=json",
+      "column": "apis"
     },
     {
       "id": "p17",
       "group": "SAP live services (PS4)",
       "label": "PR to PO (zpr2po)",
-      "url": "https://192.168.26.31:20400/sap/zpr2po"
+      "url": "https://192.168.26.31:20400/sap/zpr2po",
+      "column": "apis"
     },
     {
       "id": "p18",
       "group": "SAP live services (PS4)",
       "label": "PDRN (zpdrn)",
-      "url": "https://192.168.26.31:20400/sap/zpdrn"
+      "url": "https://192.168.26.31:20400/sap/zpdrn",
+      "column": "apis"
     },
     {
       "id": "p19",
       "group": "SAP live services (PS4)",
       "label": "Inventory (zinvr)",
-      "url": "https://192.168.26.31:20400/sap/zinvr"
+      "url": "https://192.168.26.31:20400/sap/zinvr",
+      "column": "apis"
     },
     {
       "id": "p1a",
       "group": "SAP live services (PS4)",
       "label": "Receipts / collections (zrec)",
-      "url": "https://192.168.26.31:20400/sap/zrec"
+      "url": "https://192.168.26.31:20400/sap/zrec",
+      "column": "apis"
     },
     {
       "id": "p1b",
       "group": "SAP live services (PS4)",
       "label": "Budget & cost (zalr)",
-      "url": "https://192.168.26.31:20400/sap/zalr"
+      "url": "https://192.168.26.31:20400/sap/zalr",
+      "column": "apis"
     },
     {
       "id": "p1c",
       "group": "SAP live services (PS4)",
       "label": "Demand / DAPP (zdapp)",
-      "url": "https://192.168.26.31:20400/sap/zdapp"
+      "url": "https://192.168.26.31:20400/sap/zdapp",
+      "column": "apis"
     },
     {
       "id": "p1d",
       "group": "Salesforce (SFDC)",
       "label": "Bookings report",
-      "url": "https://smartworld.my.salesforce.com/lightning/r/Report/00OJ3000000vGGHMA2/view"
+      "url": "https://smartworld.my.salesforce.com/lightning/r/Report/00OJ3000000vGGHMA2/view",
+      "column": "apis"
     },
     {
       "id": "p1e",
       "group": "Salesforce (SFDC)",
       "label": "Case delta API",
-      "url": ""
+      "url": "",
+      "column": "apis"
     },
     {
       "id": "p1f",
       "group": "ServiceDesk Plus",
       "label": "IT helpdesk portal",
-      "url": "https://sdpondemand.manageengine.com/app/itdesk/"
+      "url": "https://sdpondemand.manageengine.com/app/itdesk/",
+      "column": "apis"
     },
     {
       "id": "p1g",
       "group": "ServiceDesk Plus",
       "label": "Requests API (v3)",
-      "url": "https://sdpondemand.manageengine.com/app/itdesk/api/v3/requests"
+      "url": "https://sdpondemand.manageengine.com/app/itdesk/api/v3/requests",
+      "column": "apis"
     }
-  ]
+  ],
+  "columns": [
+    {
+      "id": "live",
+      "title": "Live",
+      "color": "green",
+      "kind": "apps"
+    },
+    {
+      "id": "uat",
+      "title": "Go-live pending",
+      "color": "orange",
+      "kind": "apps"
+    },
+    {
+      "id": "rest",
+      "title": "Other applications",
+      "color": "purple",
+      "kind": "apps"
+    },
+    {
+      "id": "support",
+      "title": "Support",
+      "color": "teal",
+      "kind": "apps"
+    },
+    {
+      "id": "apis",
+      "title": "API's",
+      "color": "navy",
+      "kind": "apis"
+    }
+  ],
+  "title": "Application Status",
+  "subtitle": "Smart World Developers · IT"
 }

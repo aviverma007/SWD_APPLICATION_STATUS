@@ -15,24 +15,23 @@
       <div class="brand">
         <div class="logo">SW</div>
         <div>
-          <h1>Application Status</h1>
-          <small id="updated">Smart World Developers · IT</small>
+          <h1 id="title">Application Status</h1>
+          <small id="subtitle">Smart World Developers · IT</small>
         </div>
+        <button class="tool brand-edit" id="editBrand" title="Edit title">✎</button>
       </div>
       <input class="search" id="search" type="search" placeholder="Search apps & APIs…" />
-      <button class="refresh" id="refresh" title="Re-check which servers are answering">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
-        Check servers
-      </button>
       <button class="btn" id="editBtn">✎ Edit</button>
     </div>
   </header>
 
   <div class="wrap wide">
     <div class="edit-banner">
-      <b>Edit mode.</b> Type status points straight under any app (one point per line) – they save when you click away.
-      Drag a card to another column to change its status. Use ✎ to edit name / link / icon, 🗑 to delete.
+      <b>Edit mode – everything is editable.</b> Type status points under any app (one per line, saves when you click away) ·
+      drag cards between columns · ✎ edit · 🗑 delete · ◀ ▶ reorder columns · <b>+</b> add apps, APIs, groups and new columns.
     </div>
+
+    <section class="stats" id="stats"></section>
 
     <section class="quick">
       <h2>Quick open</h2>
@@ -45,8 +44,7 @@
       <h3>Couldn't load the data</h3>
       <p>This page needs its server. On .28 run <code>python server.py</code> in the app folder and open <code>http://192.168.66.28:4300</code>.</p>
     </div>
-
-    <footer>Server dots: green = answering now · red = not reachable · grey = no link. Checks run every minute from your browser.</footer>
+    <footer id="footer"></footer>
   </div>
 
   <!-- modal -->
@@ -65,23 +63,12 @@
 
   <script>
   /* ================= state ================= */
-  const STATUS = {
-    live: { label: "Live" },
-    uat:  { label: "Go-live pending" },
-    dev:  { label: "In development" },
-    hold: { label: "On hold" },
-    support: { label: "Support" }
+  const COLORS = {
+    green: "#10b981", orange: "#f59e0b", purple: "#6366f1", teal: "#0891b2",
+    navy: "#13235b", red: "#ef4444", pink: "#ec4899", grey: "#64748b"
   };
-  const COLS = [
-    { id: "live", title: "Live",               color: "var(--live)", statuses: ["live"] },
-    { id: "uat",  title: "Go-live pending",    color: "var(--uat)",  statuses: ["uat"] },
-    { id: "rest", title: "Other applications", color: "var(--dev)",  statuses: ["dev", "hold"] },
-    { id: "support", title: "Support",         color: "var(--support)", statuses: ["support"] },
-    { id: "apis", title: "API's",              color: "var(--navy)" }
-  ];
   let DB = null, query = "", editing = false;
   let KEY = sessionStorage.getItem("swdEditKey") || "";
-  const pingResult = {};
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -89,11 +76,16 @@
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const findApp = id => DB.apps.find(a => a.id === id);
   const findApi = id => DB.apis.find(a => a.id === id);
+  const findCol = id => DB.columns.find(c => c.id === id);
+  const colHex = c => COLORS[c?.color] || COLORS.grey;
+  const appCols = () => DB.columns.filter(c => c.kind === "apps");
+  const apiCols = () => DB.columns.filter(c => c.kind === "apis");
+  const itemsIn = c => c.kind === "apis" ? DB.apis.filter(x => x.column === c.id) : DB.apps.filter(a => a.column === c.id);
   const toPoints = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean);
 
   function toast(msg, bad) {
     const t = $("toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : "");
-    clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", 2200);
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", 2400);
   }
 
   /* ================= server ================= */
@@ -112,6 +104,7 @@
   }
 
   async function save(msg) {
+    render();
     try {
       const r = await fetch("api/data", {
         method: "PUT",
@@ -120,10 +113,11 @@
       });
       if (r.status === 401) { setEditing(false); toast("Edit PIN not accepted – sign in again", true); await load(); return false; }
       if (r.status === 409) { toast("Someone else saved first – reloaded their version", true); await load(); return false; }
+      if (r.status === 400) { const j = await r.json(); toast("Not saved: " + j.error, true); await load(); return false; }
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
       DB.rev = j.rev; DB.updated = j.updated;
-      renderHeader();
+      renderFooter();
       toast(msg || "Saved ✓");
       return true;
     } catch (e) {
@@ -137,34 +131,58 @@
     const d = new Date(iso); if (isNaN(d)) return "—";
     return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   }
-  function renderHeader() { $("updated").textContent = "Last saved " + fmtDate(DB.updated); }
+  function renderFooter() { $("footer").textContent = "Last saved " + fmtDate(DB.updated); }
   const matches = text => !query || text.toLowerCase().includes(query);
 
   function render() {
     if (!DB) return;
-    renderHeader();
+    $("title").textContent = DB.title || "Application Status";
+    $("subtitle").textContent = DB.subtitle || "";
+    document.title = (DB.title || "Applications") + " · SWD";
+    renderFooter();
+    renderStats();
     $("quick").innerHTML = DB.apps.filter(a => a.url).map(a =>
-      `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="dot ${a.status}"></span>${esc(a.name)} ↗</a>`).join("");
+      `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="dot" style="background:${colHex(findCol(a.column))}"></span>${esc(a.name)} ↗</a>`).join("");
 
-    $("board").innerHTML = COLS.map(c => {
-      const items = c.id === "apis"
-        ? DB.apis.filter(x => matches(x.group + " " + x.label + " " + x.url))
-        : DB.apps.filter(a => c.statuses.includes(a.status))
-                 .filter(a => matches(a.name + " " + a.category + " " + a.url + " " + a.points.join(" ")));
-      return `<div class="col" data-col="${c.id}">
-        <div class="col-head"><span class="bar" style="background:${c.color}"></span><h2>${c.title}</h2>
-          <span class="count">${items.length}</span></div>
+    $("board").innerHTML = DB.columns.map((c, i) => {
+      const all = itemsIn(c);
+      const items = c.kind === "apis"
+        ? all.filter(x => matches(x.group + " " + x.label + " " + x.url))
+        : all.filter(a => matches(a.name + " " + a.category + " " + a.url + " " + a.points.join(" ")));
+      return `<div class="col" data-col="${c.id}" id="col-${c.id}" style="--c:${colHex(c)}">
+        <div class="col-head">
+          <span class="bar"></span><h2>${esc(c.title)}</h2>
+          <span class="count">${all.length}</span>
+          ${editing ? `<span class="col-tools">
+              <button class="tool" data-col-left="${c.id}" title="Move left" ${i === 0 ? "disabled" : ""}>◀</button>
+              <button class="tool" data-col-right="${c.id}" title="Move right" ${i === DB.columns.length - 1 ? "disabled" : ""}>▶</button>
+              <button class="tool" data-col-edit="${c.id}" title="Rename / colour">✎</button>
+              <button class="tool del" data-col-del="${c.id}" title="Delete column">🗑</button>
+            </span>` : ""}
+        </div>
         <div class="col-body">
-          ${c.id === "apis" ? renderApis(items) : items.map(appCard).join("")}
-          ${editing ? `<button class="add-btn" data-add="${c.id}">+ Add ${c.id === "apis" ? "API" : "application"}</button>` : ""}
+          ${c.kind === "apis" ? renderApis(items) : items.map(appCard).join("")}
+          ${editing ? `<button class="add-btn" data-add="${c.id}">+ Add ${c.kind === "apis" ? "API group / API" : "application"}</button>` : ""}
         </div></div>`;
+    }).join("") + (editing ? `<button class="add-col" id="addCol">+ Add column</button>` : "");
+  }
+
+  function renderStats() {
+    const total = `<button class="stat total" data-jump="">
+        <div class="label">All applications</div><div class="num">${DB.apps.length}</div>
+        <div class="sub">${appCols().length} columns</div></button>`;
+    $("stats").innerHTML = total + DB.columns.map(c => {
+      const list = itemsIn(c), n = list.length;
+      const sub = c.kind === "apis"
+        ? `${new Set(list.map(x => x.group)).size} groups · ${list.filter(x => !x.url).length} pending`
+        : (DB.apps.length ? Math.round(n * 100 / DB.apps.length) + "% of apps" : "");
+      return `<button class="stat" data-jump="${c.id}" style="--c:${colHex(c)}">
+        <div class="label">${esc(c.title)}</div><div class="num">${n}</div><div class="sub">${sub}</div></button>`;
     }).join("");
-    applyPings();
   }
 
   function appCard(a, n) {
-    const ping = a.url ? '<span class="dot"></span>checking…' : '<span class="dot"></span>no link';
-    return `<article class="card ${a.status}" data-id="${a.id}" draggable="${editing}" style="animation-delay:${n * 30}ms">
+    return `<article class="card" data-id="${a.id}" draggable="${editing}" style="animation-delay:${n * 30}ms">
       <div class="card-head">
         <div class="icon">${esc(a.icon || "🧩")}</div>
         <div>
@@ -172,7 +190,7 @@
           <div class="cat">${esc(a.category)}${a.url ? " · " + esc(host(a.url)) : ""}</div>
         </div>
         ${editing ? `<div class="card-tools">
-            <button class="tool" data-edit-app="${a.id}" title="Edit name, link, icon">✎</button>
+            <button class="tool" data-edit-app="${a.id}" title="Edit">✎</button>
             <button class="tool del" data-del-app="${a.id}" title="Delete">🗑</button></div>` : ""}
       </div>
 
@@ -181,16 +199,10 @@
              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>`
         : `<span class="open-btn disabled">No link yet</span>`}
 
-      <div class="status-row">
-        ${editing
-          ? `<select class="status-select" data-status="${a.id}">${Object.entries(STATUS).map(([k, v]) =>
-               `<option value="${k}" ${k === a.status ? "selected" : ""}>${v.label}</option>`).join("")}</select>`
-          : `<span class="status ${a.status}"><span class="dot ${a.status}"></span>${STATUS[a.status].label}</span>`}
-        <span class="server" id="srv-${a.id}">${ping}</span>
-      </div>
-
       ${editing
-        ? `<textarea class="pts" data-pts="${a.id}" placeholder="Write status – one point per line">${esc(a.points.join("\n"))}</textarea>`
+        ? `<select class="move-select" data-move="${a.id}">${appCols().map(c =>
+             `<option value="${c.id}" ${c.id === a.column ? "selected" : ""}>Column: ${esc(c.title)}</option>`).join("")}</select>
+           <textarea class="pts" data-pts="${a.id}" placeholder="Write status – one point per line">${esc(a.points.join("\n"))}</textarea>`
         : (a.points.length ? `<ul class="points">${a.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : "")}
     </article>`;
   }
@@ -199,7 +211,10 @@
     const groups = {};
     list.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
     return Object.entries(groups).map(([g, items]) => `<div class="api-card">
-      <div class="api-group">${esc(g)}</div>
+      <div class="api-group"><span>${esc(g)}</span>
+        ${editing ? `<button class="tool" data-group-add="${esc(g)}" title="Add API to this group">+</button>
+                     <button class="tool" data-group-edit="${esc(g)}" title="Rename group">✎</button>` : ""}
+      </div>
       ${items.map(x => `<div class="api-row">
           <span class="api-label" title="${esc(x.url)}">${esc(x.label)}</span>
           <span class="row-tools">
@@ -212,44 +227,27 @@
     </div>`).join("");
   }
 
-  /* ================= live ping ================= */
-  function ping(url, ms = 4000) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), ms);
-    return fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl.signal })
-      .then(() => true).catch(() => false).finally(() => clearTimeout(t));
-  }
-  function applyPings() {
-    Object.entries(pingResult).forEach(([id, up]) => {
-      const el = $("srv-" + id); if (!el) return;
-      el.className = "server " + (up ? "up" : "down");
-      el.innerHTML = `<span class="dot"></span>${up ? "Server online" : "Not reachable"}`;
-    });
-  }
-  async function checkAll() {
-    if (!DB) return;
-    $("refresh").classList.add("spin");
-    await Promise.all(DB.apps.filter(a => a.url).map(a => ping(a.url).then(up => { pingResult[a.id] = up; applyPings(); })));
-    $("refresh").classList.remove("spin");
-  }
-
   /* ================= modal ================= */
   let modalSubmit = null;
-  function openModal(title, fields, onSubmit, okText = "Save") {
+  function openModal(title, fields, onSubmit, okText = "Save", danger = false) {
     $("modalTitle").textContent = title;
     $("modalOk").textContent = okText;
+    $("modalOk").className = "btn " + (danger ? "danger" : "primary");
     $("modalErr").textContent = "";
     $("modalFields").innerHTML = fields.map(f => {
+      if (f.type === "note") return `<p class="note">${esc(f.text)}</p>`;
       const val = esc(f.value ?? "");
       let input;
-      if (f.type === "select") input = `<select name="${f.name}">${f.options.map(([k, l]) => `<option value="${k}" ${k === f.value ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+      if (f.type === "select") input = `<select name="${f.name}">${f.options.map(([k, l]) => `<option value="${esc(k)}" ${k === f.value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      else if (f.type === "color") input = `<div class="swatches">${Object.entries(COLORS).map(([k, hex]) =>
+          `<label title="${k}"><input type="radio" name="${f.name}" value="${k}" ${k === (f.value || "purple") ? "checked" : ""}/><span style="background:${hex}"></span></label>`).join("")}</div>`;
       else if (f.type === "textarea") input = `<textarea name="${f.name}" placeholder="${esc(f.ph || "")}">${val}</textarea>`;
       else input = `<input name="${f.name}" type="${f.type || "text"}" value="${val}" placeholder="${esc(f.ph || "")}" ${f.list ? `list="${f.list}"` : ""}/>`;
       return `<label>${f.label}</label>${input}`;
     }).join("") + `<datalist id="apiGroups">${[...new Set(DB ? DB.apis.map(x => x.group) : [])].map(g => `<option value="${esc(g)}">`).join("")}</datalist>`;
     modalSubmit = onSubmit;
     $("modalBg").classList.add("show");
-    setTimeout(() => ($("modalFields").querySelector("input,textarea,select") || $("modalOk")).focus(), 30);
+    setTimeout(() => ($("modalFields").querySelector("input:not([type=radio]),textarea,select") || $("modalOk")).focus(), 30);
   }
   function closeModal() { $("modalBg").classList.remove("show"); modalSubmit = null; }
   $("modalCancel").onclick = closeModal;
@@ -261,6 +259,7 @@
     const err = await modalSubmit(Object.fromEntries(new FormData($("modal")).entries()));
     if (err) $("modalErr").textContent = err; else closeModal();
   };
+  const confirmDelete = (what, fn) => openModal(`Delete ${what}?`, [{ type: "note", text: "This can't be undone from the page (a backup is kept on the server)." }], fn, "Delete", true);
 
   /* ================= edit mode ================= */
   function setEditing(on) {
@@ -284,81 +283,145 @@
     }, "Unlock");
   };
 
+  $("editBrand").onclick = () => openModal("Page title", [
+    { name: "title", label: "Title", value: DB.title },
+    { name: "subtitle", label: "Subtitle", value: DB.subtitle }
+  ], async d => { DB.title = d.title.trim() || "Application Status"; DB.subtitle = d.subtitle.trim(); await save(); });
+
+  /* forms */
   const appFields = (a = {}) => [
     { name: "name", label: "Application name", value: a.name },
     { name: "url", label: "Link (http://IP:port)", value: a.url, ph: "http://192.168.66.28:4000" },
     { name: "icon", label: "Icon (emoji)", value: a.icon || "🧩" },
     { name: "category", label: "Category", value: a.category, ph: "Finance, HR, IT…" },
-    { name: "status", label: "Status", type: "select", value: a.status || "dev", options: Object.entries(STATUS).map(([k, v]) => [k, v.label]) },
+    { name: "column", label: "Column", type: "select", value: a.column, options: appCols().map(c => [c.id, c.title]) },
     { name: "points", label: "Status points (one per line)", type: "textarea", value: (a.points || []).join("\n") },
     { name: "source", label: "Data source for auto status (optional)", value: a.source, ph: "e.g. http://192.168.66.28:4000/api/status" }
   ];
   function applyAppForm(a, d) {
     a.name = d.name.trim(); a.url = d.url.trim(); a.icon = d.icon.trim(); a.category = d.category.trim();
-    a.status = d.status; a.points = toPoints(d.points); a.source = (d.source || "").trim();
+    a.column = d.column; a.points = toPoints(d.points); a.source = (d.source || "").trim();
   }
   const apiFields = (x = {}) => [
-    { name: "group", label: "Group (system)", value: x.group, list: "apiGroups", ph: "SAP live services (PS4)" },
+    { name: "group", label: "Group (system) – pick one or type a new name", value: x.group, list: "apiGroups", ph: "SAP live services (PS4)" },
     { name: "label", label: "API name", value: x.label },
-    { name: "url", label: "Link (leave empty = Pending)", value: x.url, ph: "http://192.168.66.28:5002/…" }
+    { name: "url", label: "Link (leave empty = Pending)", value: x.url, ph: "http://192.168.66.28:5002/…" },
+    ...(apiCols().length > 1 ? [{ name: "column", label: "Column", type: "select", value: x.column, options: apiCols().map(c => [c.id, c.title]) }] : [])
   ];
+  const colFields = (c = {}) => [
+    { name: "title", label: "Column name", value: c.title, ph: "e.g. UAT, Retired, Vendor apps" },
+    { name: "color", label: "Colour", type: "color", value: c.color },
+    ...(c.id ? [] : [{ name: "kind", label: "Column holds", type: "select", value: "apps", options: [["apps", "Applications"], ["apis", "API links"]] }])
+  ];
+
+  /* clicks on stats (jump to column) */
+  $("stats").addEventListener("click", e => {
+    const s = e.target.closest(".stat"); if (!s) return;
+    const el = s.dataset.jump ? $("col-" + s.dataset.jump) : $("board");
+    el.scrollIntoView({ behavior: "smooth", block: "start", inline: "center" });
+    if (s.dataset.jump) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+  });
 
   /* clicks on the board */
   $("board").addEventListener("click", e => {
     const t = e.target.closest("button"); if (!t || !editing) return;
     const ds = t.dataset;
-    if (ds.add && ds.add !== "apis") {
-      const status = { live: "live", uat: "uat", rest: "dev", support: "support" }[ds.add];
-      openModal("Add application", appFields({ status }), async d => {
+
+    if (t.id === "addCol") {
+      return openModal("Add column", colFields(), async d => {
+        if (!d.title.trim()) return "Column name is required";
+        DB.columns.push({ id: newId("c"), title: d.title.trim(), color: d.color || "purple", kind: d.kind });
+        await save("Column added ✓");
+        $("board").scrollTo({ left: $("board").scrollWidth, behavior: "smooth" });
+      });
+    }
+    if (ds.colLeft || ds.colRight) {
+      const i = DB.columns.findIndex(c => c.id === (ds.colLeft || ds.colRight)), j = ds.colLeft ? i - 1 : i + 1;
+      [DB.columns[i], DB.columns[j]] = [DB.columns[j], DB.columns[i]];
+      return save("Column moved ✓");
+    }
+    if (ds.colEdit) {
+      const c = findCol(ds.colEdit);
+      return openModal("Edit column", colFields(c), async d => {
+        if (!d.title.trim()) return "Column name is required";
+        c.title = d.title.trim(); c.color = d.color || c.color; await save();
+      });
+    }
+    if (ds.colDel) {
+      const c = findCol(ds.colDel), n = itemsIn(c).length;
+      if (n) return openModal(`"${c.title}" isn't empty`, [{ type: "note", text: `Move or delete its ${n} item(s) first, then delete the column.` }], async () => {}, "OK");
+      return confirmDelete(`column "${c.title}"`, async () => { DB.columns = DB.columns.filter(x => x !== c); await save("Column deleted"); });
+    }
+
+    if (ds.add) {
+      const c = findCol(ds.add);
+      if (c.kind === "apis") return openModal("Add API", apiFields({ column: c.id }), async d => {
+        if (!d.label.trim()) return "API name is required";
+        DB.apis.push({ id: newId("p"), column: d.column || c.id, group: d.group.trim() || "Other", label: d.label.trim(), url: d.url.trim() });
+        await save("API added ✓");
+      });
+      return openModal("Add application", appFields({ column: c.id }), async d => {
         if (!d.name.trim()) return "Name is required";
         const a = { id: newId("a"), points: [] }; applyAppForm(a, d);
-        DB.apps.push(a); render(); await save("Application added ✓"); checkAll();
+        DB.apps.push(a); await save("Application added ✓");
       });
-    } else if (ds.add === "apis") {
-      openModal("Add API", apiFields(), async d => {
-        if (!d.label.trim()) return "API name is required";
-        DB.apis.push({ id: newId("p"), group: d.group.trim() || "Other", label: d.label.trim(), url: d.url.trim() });
-        render(); await save("API added ✓");
-      });
-    } else if (ds.editApp) {
+    }
+    if (ds.editApp) {
       const a = findApp(ds.editApp);
-      openModal("Edit " + a.name, appFields(a), async d => {
+      return openModal("Edit " + a.name, appFields(a), async d => {
         if (!d.name.trim()) return "Name is required";
-        applyAppForm(a, d); render(); await save(); checkAll();
+        applyAppForm(a, d); await save();
       });
-    } else if (ds.delApp) {
+    }
+    if (ds.delApp) {
       const a = findApp(ds.delApp);
-      openModal(`Delete "${a.name}"?`, [], async () => {
-        DB.apps = DB.apps.filter(x => x !== a); render(); await save("Deleted");
-      }, "Delete");
-    } else if (ds.editApi) {
+      return confirmDelete(`"${a.name}"`, async () => { DB.apps = DB.apps.filter(x => x !== a); await save("Deleted"); });
+    }
+
+    if (ds.groupAdd !== undefined) {
+      const col = t.closest(".col").dataset.col;
+      return openModal("Add API to " + ds.groupAdd, apiFields({ group: ds.groupAdd, column: col }), async d => {
+        if (!d.label.trim()) return "API name is required";
+        DB.apis.push({ id: newId("p"), column: d.column || col, group: d.group.trim() || ds.groupAdd, label: d.label.trim(), url: d.url.trim() });
+        await save("API added ✓");
+      });
+    }
+    if (ds.groupEdit !== undefined) {
+      const old = ds.groupEdit;
+      return openModal("Rename group", [{ name: "group", label: "Group name", value: old }], async d => {
+        if (!d.group.trim()) return "Group name is required";
+        DB.apis.filter(x => x.group === old).forEach(x => x.group = d.group.trim());
+        await save("Group renamed ✓");
+      });
+    }
+    if (ds.editApi) {
       const x = findApi(ds.editApi);
-      openModal("Edit API", apiFields(x), async d => {
+      return openModal("Edit API", apiFields(x), async d => {
         if (!d.label.trim()) return "API name is required";
         x.group = d.group.trim() || "Other"; x.label = d.label.trim(); x.url = d.url.trim();
-        render(); await save();
+        if (d.column) x.column = d.column;
+        await save();
       });
-    } else if (ds.delApi) {
+    }
+    if (ds.delApi) {
       const x = findApi(ds.delApi);
-      openModal(`Delete "${x.label}"?`, [], async () => {
-        DB.apis = DB.apis.filter(y => y !== x); render(); await save("Deleted");
-      }, "Delete");
+      return confirmDelete(`"${x.label}"`, async () => { DB.apis = DB.apis.filter(y => y !== x); await save("Deleted"); });
     }
   });
 
-  /* inline status points + status dropdown */
+  /* inline status points + column dropdown */
   $("board").addEventListener("change", async e => {
     const el = e.target;
     if (el.dataset.pts) {
       const a = findApp(el.dataset.pts), pts = toPoints(el.value);
       if (JSON.stringify(pts) === JSON.stringify(a.points)) return;
       a.points = pts; await save("Status saved ✓");
-    } else if (el.dataset.status) {
-      findApp(el.dataset.status).status = el.value; render(); await save("Moved ✓");
+    } else if (el.dataset.move) {
+      findApp(el.dataset.move).column = el.value; await save("Moved ✓");
     }
   });
 
-  /* drag & drop between columns */
+  /* drag & drop between application columns */
   let dragId = null;
   $("board").addEventListener("dragstart", e => {
     const card = e.target.closest(".card[draggable='true']"); if (!card) return;
@@ -366,26 +429,23 @@
   });
   $("board").addEventListener("dragend", () => { dragId = null; document.querySelectorAll(".dragging,.drop").forEach(x => x.classList.remove("dragging", "drop")); });
   $("board").addEventListener("dragover", e => {
-    const col = e.target.closest(".col"); if (!dragId || !col || col.dataset.col === "apis") return;
+    const col = e.target.closest(".col"); if (!dragId || !col || findCol(col.dataset.col).kind !== "apps") return;
     e.preventDefault(); document.querySelectorAll(".col.drop").forEach(x => x !== col && x.classList.remove("drop")); col.classList.add("drop");
   });
   $("board").addEventListener("drop", async e => {
-    const col = e.target.closest(".col"); if (!dragId || !col || col.dataset.col === "apis") return;
+    const col = e.target.closest(".col"); if (!dragId || !col || findCol(col.dataset.col).kind !== "apps") return;
     e.preventDefault();
-    const a = findApp(dragId), def = COLS.find(c => c.id === col.dataset.col);
-    if (!def.statuses.includes(a.status)) { a.status = def.statuses[0]; render(); await save("Moved to " + def.title + " ✓"); }
+    const a = findApp(dragId);
+    if (a.column !== col.dataset.col) { a.column = col.dataset.col; await save("Moved to " + findCol(a.column).title + " ✓"); }
   });
 
   /* ================= boot ================= */
   $("search").oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
-  $("refresh").onclick = checkAll;
   (async () => {
     const ok = await load();
     if (ok && KEY && await checkKey(KEY)) setEditing(true);
     else if (KEY) { KEY = ""; sessionStorage.removeItem("swdEditKey"); }
-    checkAll();
   })();
-  setInterval(checkAll, 60000);
   </script>
 </body>
 </html>

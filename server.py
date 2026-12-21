@@ -22,7 +22,15 @@ BACKUPS = os.path.join(DATA_DIR, "backups")
 SEED = os.path.join(ROOT, "seed", "apps.json")
 PORT = int(os.environ.get("SWD_STATUS_PORT", "4300"))
 KEY = os.environ.get("SWD_STATUS_KEY", "admin")
-STATUSES = {"live", "uat", "dev", "hold", "support"}
+PALETTE = ["green", "orange", "purple", "teal", "navy", "red", "pink", "grey"]
+DEFAULT_COLUMNS = [
+    {"id": "live", "title": "Live", "color": "green", "kind": "apps"},
+    {"id": "uat", "title": "Go-live pending", "color": "orange", "kind": "apps"},
+    {"id": "rest", "title": "Other applications", "color": "purple", "kind": "apps"},
+    {"id": "support", "title": "Support", "color": "teal", "kind": "apps"},
+    {"id": "apis", "title": "API's", "color": "navy", "kind": "apis"},
+]
+STATUS_TO_COLUMN = {"live": "live", "uat": "uat", "dev": "rest", "hold": "rest", "support": "support"}
 MAX_BODY = 2 * 1024 * 1024
 LOCK = threading.Lock()
 
@@ -36,7 +44,34 @@ def read_db():
         os.makedirs(BACKUPS, exist_ok=True)
         shutil.copyfile(SEED, DATA)
     with open(DATA, encoding="utf-8") as f:
-        return json.load(f)
+        db = json.load(f)
+    if migrate(db):
+        write_db(db)
+    return db
+
+
+def migrate(db):
+    """Upgrade older data files (status field) to the column-based layout. Returns True if changed."""
+    changed = False
+    if not db.get("columns"):
+        db["columns"] = json.loads(json.dumps(DEFAULT_COLUMNS))
+        changed = True
+    for a in db.get("apps", []):
+        old = a.pop("status", None)
+        if not a.get("column"):
+            a["column"] = STATUS_TO_COLUMN.get(old or "dev", "rest")
+            changed = True
+        elif old is not None:
+            changed = True
+    for x in db.get("apis", []):
+        if not x.get("column"):
+            x["column"] = "apis"
+            changed = True
+    for k, v in (("title", "Application Status"), ("subtitle", "Smart World Developers · IT")):
+        if k not in db:
+            db[k] = v
+            changed = True
+    return changed
 
 
 def write_db(db):
@@ -57,27 +92,52 @@ def text(v, limit=500):
 
 
 def clean(body):
-    """Validate the page's JSON and keep only known fields."""
+    """Validate the page's JSON and keep only known fields. Returns (db_fields, error)."""
+    cols, seen = [], set()
+    for c in body.get("columns", []):
+        cid = text(c.get("id"), 40)
+        if not cid or cid in seen or not text(c.get("title")):
+            continue
+        seen.add(cid)
+        cols.append({
+            "id": cid, "title": text(c.get("title"), 60),
+            "color": c.get("color") if c.get("color") in PALETTE else "grey",
+            "kind": "apis" if c.get("kind") == "apis" else "apps",
+        })
+    if not cols:
+        return None, "at least one column is required"
+    app_cols = [c["id"] for c in cols if c["kind"] == "apps"]
+    api_cols = [c["id"] for c in cols if c["kind"] == "apis"]
+
     apps, apis = [], []
     for a in body.get("apps", []):
         if not isinstance(a, dict) or not text(a.get("name")):
             continue
-        status = a.get("status") if a.get("status") in STATUSES else "dev"
+        col = a.get("column") if a.get("column") in app_cols else (app_cols[0] if app_cols else None)
+        if not col:
+            return None, "add an applications column first"
         points = [text(p, 300) for p in (a.get("points") or []) if text(p, 300)][:20]
         apps.append({
             "id": text(a.get("id"), 40), "name": text(a.get("name"), 120),
             "category": text(a.get("category"), 80), "icon": text(a.get("icon"), 8),
-            "url": text(a.get("url"), 500), "status": status, "points": points,
+            "url": text(a.get("url"), 500), "column": col, "points": points,
             "source": text(a.get("source"), 500),
         })
     for x in body.get("apis", []):
         if not isinstance(x, dict) or not text(x.get("label")):
             continue
+        col = x.get("column") if x.get("column") in api_cols else (api_cols[0] if api_cols else None)
+        if not col:
+            return None, "add an API column first"
         apis.append({
-            "id": text(x.get("id"), 40), "group": text(x.get("group"), 80) or "Other",
+            "id": text(x.get("id"), 40), "column": col, "group": text(x.get("group"), 80) or "Other",
             "label": text(x.get("label"), 120), "url": text(x.get("url"), 500),
         })
-    return apps, apis
+    return {
+        "title": text(body.get("title"), 80) or "Application Status",
+        "subtitle": text(body.get("subtitle"), 120),
+        "columns": cols, "apps": apps, "apis": apis,
+    }, None
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -130,8 +190,10 @@ class Handler(SimpleHTTPRequestHandler):
             db = read_db()
             if int(body.get("rev", -1)) != int(db.get("rev", 0)):
                 return self.send_json(409, {"error": "changed by someone else", "rev": db.get("rev")})
-            apps, apis = clean(body)
-            db = {"rev": int(db.get("rev", 0)) + 1, "updated": now(), "apps": apps, "apis": apis}
+            fields, err = clean(body)
+            if err:
+                return self.send_json(400, {"error": err})
+            db = {"rev": int(db.get("rev", 0)) + 1, "updated": now(), **fields}
             write_db(db)
         return self.send_json(200, {"ok": True, "rev": db["rev"], "updated": db["updated"]})
 

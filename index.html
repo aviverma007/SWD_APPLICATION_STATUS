@@ -26,13 +26,12 @@
   </main>
 
   <script>
-    const labels = { live: "Live", uat: "Go-live pending", dev: "In development", hold: "On hold", support: "Support" };
+    const COLORS = { green: "#10b981", orange: "#f59e0b", purple: "#6366f1", teal: "#0891b2", navy: "#13235b", red: "#ef4444", pink: "#ec4899", grey: "#64748b" };
     fetch("api/data", { cache: "no-store" }).then(r => r.json()).then(db => {
-      const counts = {};
-      db.apps.forEach(a => counts[a.status] = (counts[a.status] || 0) + 1);
-      document.getElementById("stats").innerHTML = Object.keys(labels).filter(k => counts[k])
-        .map(k => `<span class="pill"><span class="dot ${k}"></span>${counts[k]} ${labels[k]}</span>`).join("")
-        + `<span class="pill">🔌 ${db.apis.length} APIs</span>`;
+      document.getElementById("stats").innerHTML = db.columns.map(c => {
+        const n = (c.kind === "apis" ? db.apis : db.apps).filter(x => x.column === c.id).length;
+        return `<span class="pill"><span class="dot" style="background:${COLORS[c.color] || COLORS.grey}"></span>${n} ${c.title}</span>`;
+      }).join("");
     }).catch(() => {});
   </script>
 </body>
