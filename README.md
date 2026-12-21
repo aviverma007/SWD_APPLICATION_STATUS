@@ -42,3 +42,9 @@ The top card **Users across apps** adds up the user counts.
   With no `.env`, it uses your Windows login. For another server (for example MC Review on 2023-DT1), set `SWD_SQL_USER` / `SWD_SQL_PASSWORD`.
 - **Refresh schedule:** numbers refresh every 10 minutes (`refresh_minutes`). The last result is kept in `data/live.json`.
 - **When a number can't be read:** the card shows "—". Hover over it to see the reason (missing table, login failed, and so on).
+
+## Showcase (slides)
+Click **▶ Showcase** for full-screen animated slides: an intro with totals, one slide per app with its live numbers and status, and an integrations slide.
+- **Keys:** ← → to move, Space to play or pause, F for full screen, Esc to close.
+- **Dropdowns:** **Showing** picks one column; **Speed** sets the time per slide.
+- **Office TV:** open `http://192.168.66.28:4300/apps.html?showcase` to start straight in the slides.

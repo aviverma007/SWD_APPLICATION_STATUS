@@ -7,6 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2313235b%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2213%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22%23d4a63a%22 text-anchor=%22middle%22%3ESW%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="board.css" />
+  <link rel="stylesheet" href="showcase.css" />
 </head>
 <body>
   <div class="backdrop"><span></span><span></span><span></span></div>
@@ -22,6 +23,10 @@
         <button class="tool brand-edit" id="editBrand" title="Edit title">✎</button>
       </div>
       <input class="search" id="search" type="search" placeholder="Search apps & APIs…" />
+      <label class="dd"><span>Show</span><select id="colFilter"><option value="">All columns</option></select></label>
+      <label class="dd"><span>Live data</span><select id="liveMode">
+        <option value="peek">Summary</option><option value="open">Expanded</option><option value="off">Hidden</option></select></label>
+      <button class="btn showcase-btn" id="showcaseBtn" title="Full-screen slides for presenting">▶ Showcase</button>
       <button class="btn live-refresh" id="liveBtn" title="Read fresh numbers from every app now">↻ Refresh live data</button>
       <button class="btn" id="editBtn">✎ Edit</button>
     </div>
@@ -146,7 +151,12 @@
     $("quick").innerHTML = DB.apps.filter(a => a.url).map(a =>
       `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="dot" style="background:${colHex(findCol(a.column))}"></span>${esc(a.name)} ↗</a>`).join("");
 
-    $("board").innerHTML = DB.columns.map((c, i) => {
+    const cf = $("colFilter");
+    const keep = cf.value;
+    cf.innerHTML = `<option value="">All columns</option>` + DB.columns.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
+    cf.value = DB.columns.some(c => c.id === keep) ? keep : "";
+    $("board").classList.toggle("single", !!cf.value);
+    $("board").innerHTML = DB.columns.filter(c => !cf.value || c.id === cf.value).map((c, i) => {
       const all = itemsIn(c);
       const items = c.kind === "apis"
         ? all.filter(x => matches(x.group + " " + x.label + " " + x.url))
@@ -275,8 +285,10 @@
   function liveBlock(a) {
     const L = liveFor(a);
     if (!L) return "";
-    if (L.error) return `<div class="live"><div class="live-head"><span class="ldot off"></span>Live data unavailable</div>
-      <div class="live-err" title="${esc(L.error)}">${esc(L.error)}</div></div>`;
+    if (liveMode() === "off") return "";
+    if (L.error) return `<div class="live${openLive.has(a.id) ? " open" : ""}" data-live="${a.id}">
+      <button type="button" class="live-toggle"><span class="ldot off"></span><span class="lt">Live data unavailable</span><span class="chev">▾</span></button>
+      <div class="live-body"><div class="live-inner"><div class="live-err">${esc(L.error)}</div></div></div></div>`;
     const sections = [];
     (L.metrics || []).forEach(m => {
       let s = sections.find(x => x.name === m.section);
@@ -293,8 +305,21 @@
             ${m.rows.length ? `<div class="bd-rows">${m.rows.map(r => `<span><em>${esc(r[0])}</em><b>${typeof r[1] === "number" ? fmtNum(r[1]) : esc(r[1])}</b></span>`).join("")}</div>`
                             : `<div class="bd-empty">none</div>`}</div>`).join("")}`;
     }).join("");
-    return `<details class="live" open><summary class="live-head"><span class="ldot"></span>Live from app <small>${esc(fmtWhen(L.at) || "")}</small></summary>${body}</details>`;
+    const peek = (L.metrics || []).filter(m => !m.rows && !m.error && m.value !== "—")
+      .sort((x, y) => (y.kind === "users") - (x.kind === "users")).slice(0, 3)
+      .map(m => `<span class="pk"><b>${fmtVal(m)}</b> ${esc(m.label.toLowerCase())}</span>`).join("");
+    const open = liveMode() === "open" || openLive.has(a.id);
+    return `<div class="live${open ? " open" : ""}" data-live="${a.id}">
+      <button type="button" class="live-toggle"><span class="ldot"></span><span class="lt">Live</span>
+        <span class="peek">${peek}</span><span class="chev">▾</span></button>
+      <div class="live-body"><div class="live-inner"><div class="live-meta">Updated ${esc(fmtWhen(L.at) || "")}${L.source ? " · " + esc(L.source) : ""}</div>${body}</div></div>
+    </div>`;
   }
+  /* live panel open/closed state (remembered per browser) */
+  let openLive = new Set();
+  try { openLive = new Set(JSON.parse(localStorage.getItem("swdLiveOpen") || "[]")); } catch (e) {}
+  const liveMode = () => $("liveMode").value;
+  function saveOpen() { try { localStorage.setItem("swdLiveOpen", JSON.stringify([...openLive])); } catch (e) {} }
   async function loadLive() {
     try {
       const r = await fetch("api/live", { cache: "no-store" });
@@ -412,6 +437,18 @@
     el.scrollIntoView({ behavior: "smooth", block: "start", inline: "center" });
     if (s.dataset.jump) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
   });
+
+  /* open / close a live panel */
+  $("board").addEventListener("click", e => {
+    const t = e.target.closest(".live-toggle"); if (!t) return;
+    const box = t.closest(".live"), id = box.dataset.live;
+    box.classList.toggle("open");
+    box.classList.contains("open") ? openLive.add(id) : openLive.delete(id);
+    saveOpen();
+  });
+  $("colFilter").onchange = () => render();
+  $("liveMode").onchange = () => { try { localStorage.setItem("swdLiveMode", $("liveMode").value); } catch (e) {} render(); };
+  try { $("liveMode").value = localStorage.getItem("swdLiveMode") || "peek"; } catch (e) {}
 
   /* clicks on the board */
   $("board").addEventListener("click", e => {
@@ -540,5 +577,6 @@
   })();
   setInterval(loadLive, 120000);
   </script>
+  <script src="showcase.js"></script>
 </body>
 </html>
