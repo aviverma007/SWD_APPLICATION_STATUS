@@ -153,19 +153,23 @@
 
     const cf = $("colFilter");
     const keep = cf.value;
-    cf.innerHTML = `<option value="">All columns</option>` + DB.columns.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
-    cf.value = DB.columns.some(c => c.id === keep) ? keep : "";
+    const usersOn = liveUsers().apps > 0;
+    cf.innerHTML = `<option value="">All columns</option>` + DB.columns.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join("")
+      + (usersOn ? `<option value="users">Apps with users</option>` : "");
+    cf.value = DB.columns.some(c => c.id === keep) || (keep === "users" && usersOn) ? keep : "";
     $("board").classList.toggle("single", !!cf.value);
-    $("board").innerHTML = DB.columns.filter(c => !cf.value || c.id === cf.value).map((c, i) => {
-      const all = itemsIn(c);
+    const cols = cf.value === "users" ? [USERS_COL] : DB.columns.filter(c => !cf.value || c.id === cf.value);
+    $("board").innerHTML = cols.map((c, i) => {
+      const all = c === USERS_COL ? DB.apps.filter(hasUsers) : itemsIn(c);
       const items = c.kind === "apis"
         ? all.filter(x => matches(x.group + " " + x.label + " " + x.url))
         : all.filter(a => matches(a.name + " " + a.category + " " + a.url + " " + a.points.join(" ")));
-      return `<div class="col" data-col="${c.id}" id="col-${c.id}" style="--c:${colHex(c)}">
+      return `<div class="col" data-col="${c.id}" data-kind="${c.kind}" id="col-${c.id}" style="--c:${colHex(c)}">
         <div class="col-head">
           <span class="bar"></span><h2>${esc(c.title)}</h2>
           <span class="count">${all.length}</span>
-          ${editing ? `<span class="col-tools">
+          ${cf.value ? `<button class="show-all" type="button">✕ Show all</button>` : ""}
+          ${editing && c !== USERS_COL ? `<span class="col-tools">
               <button class="tool" data-col-left="${c.id}" title="Move left" ${i === 0 ? "disabled" : ""}>◀</button>
               <button class="tool" data-col-right="${c.id}" title="Move right" ${i === DB.columns.length - 1 ? "disabled" : ""}>▶</button>
               <button class="tool" data-col-edit="${c.id}" title="Rename / colour">✎</button>
@@ -174,17 +178,18 @@
         </div>
         <div class="col-body">
           ${c.kind === "apis" ? renderApis(items) : items.map(appCard).join("")}
-          ${editing ? `<button class="add-btn" data-add="${c.id}">+ Add ${c.kind === "apis" ? "API group / API" : "application"}</button>` : ""}
+          ${editing && c !== USERS_COL ? `<button class="add-btn" data-add="${c.id}">+ Add ${c.kind === "apis" ? "API group / API" : "application"}</button>` : ""}
         </div></div>`;
     }).join("") + (editing ? `<button class="add-col" id="addCol">+ Add column</button>` : "");
   }
 
   function renderStats() {
-    const total = `<button class="stat total" data-jump="">
+    const f = $("colFilter").value;
+    const total = `<button class="stat total${!f ? " active" : ""}" data-filter="">
         <div class="label">All applications</div><div class="num">${DB.apps.length}</div>
         <div class="sub">${appCols().length} columns</div></button>`;
     const users = liveUsers();
-    const usersCard = users.apps ? `<button class="stat users" data-jump="" style="--c:#0f766e">
+    const usersCard = users.apps ? `<button class="stat users${f === "users" ? " active" : ""}" data-filter="users" style="--c:#0f766e">
         <div class="label">Users across apps</div><div class="num">${fmtNum(users.total)}</div>
         <div class="sub">live from ${users.apps} apps</div></button>` : "";
     $("stats").innerHTML = total + usersCard + DB.columns.map(c => {
@@ -192,7 +197,7 @@
       const sub = c.kind === "apis"
         ? `${new Set(list.map(x => x.group)).size} groups · ${list.filter(x => !x.url).length} pending`
         : (DB.apps.length ? Math.round(n * 100 / DB.apps.length) + "% of apps" : "");
-      return `<button class="stat" data-jump="${c.id}" style="--c:${colHex(c)}">
+      return `<button class="stat${f === c.id ? " active" : ""}" data-filter="${c.id}" style="--c:${colHex(c)}">
         <div class="label">${esc(c.title)}</div><div class="num">${n}</div><div class="sub">${sub}</div></button>`;
     }).join("");
   }
@@ -430,13 +435,22 @@
     ...(c.id ? [] : [{ name: "kind", label: "Column holds", type: "select", value: "apps", options: [["apps", "Applications"], ["apis", "API links"]] }])
   ];
 
-  /* clicks on stats (jump to column) */
+  /* clicks on stats = filter the board to that column (click again to show all) */
+  const USERS_COL = { id: "__users", title: "Applications with users", color: "teal", kind: "apps" };
+  const hasUsers = a => { const L = liveFor(a); return !!(L && (L.metrics || []).some(m => m.kind === "users" && typeof m.value === "number")); };
+  function setFilter(v) {
+    $("colFilter").value = v;
+    render();
+    $("board").classList.remove("swap"); void $("board").offsetWidth; $("board").classList.add("swap");
+    const top = $("board").getBoundingClientRect().top + scrollY - 90;
+    if (scrollY > top || v) scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }
   $("stats").addEventListener("click", e => {
     const s = e.target.closest(".stat"); if (!s) return;
-    const el = s.dataset.jump ? $("col-" + s.dataset.jump) : $("board");
-    el.scrollIntoView({ behavior: "smooth", block: "start", inline: "center" });
-    if (s.dataset.jump) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    const v = s.dataset.filter || "";
+    setFilter($("colFilter").value === v ? "" : v);
   });
+  $("board").addEventListener("click", e => { if (e.target.closest(".show-all")) setFilter(""); });
 
   /* open / close a live panel */
   $("board").addEventListener("click", e => {
@@ -446,7 +460,7 @@
     box.classList.contains("open") ? openLive.add(id) : openLive.delete(id);
     saveOpen();
   });
-  $("colFilter").onchange = () => render();
+  $("colFilter").onchange = () => setFilter($("colFilter").value);
   $("liveMode").onchange = () => { try { localStorage.setItem("swdLiveMode", $("liveMode").value); } catch (e) {} render(); };
   try { $("liveMode").value = localStorage.getItem("swdLiveMode") || "peek"; } catch (e) {}
 
