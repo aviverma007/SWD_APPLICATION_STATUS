@@ -307,7 +307,7 @@
             ? `<div class="kpi err" title="${esc(m.error)}"><b>—</b><span>${esc(m.label)}</span></div>`
             : `<div class="kpi${m.kind === "users" ? " users" : ""}"><b>${fmtVal(m)}</b><span>${esc(m.label)}</span>${m.note != null && m.note !== "" ? `<i>${esc(/^(as on|file)/.test(String(m.note)) ? m.note : fmtWhen(m.note))}</i>` : ""}</div>`).join("")}</div>` : ""}
         ${lists.map(m => `<div class="breakdown"><div class="bd-label">${esc(m.label)}</div>
-            ${m.rows.length ? `<div class="bd-rows">${m.rows.map(r => `<span><em>${esc(r[0])}</em><b>${typeof r[1] === "number" ? fmtNum(r[1]) : esc(r[1])}</b></span>`).join("")}</div>`
+            ${m.rows.length ? `<div class="bd-rows">${m.rows.map(r => `<span><em>${esc(String(r[0]).replace(/_/g, " "))}</em><b>${typeof r[1] === "number" ? fmtNum(r[1]) : esc(r[1])}</b></span>`).join("")}</div>`
                             : `<div class="bd-empty">none</div>`}</div>`).join("")}`;
     }).join("");
     const peek = (L.metrics || []).filter(m => !m.rows && !m.error && m.value !== "—")

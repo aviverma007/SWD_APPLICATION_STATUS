@@ -42,7 +42,7 @@
     if (!rows.length) return "";
     const max = Math.max(...rows.map(r => r[1]), 1);
     return `<div class="sc-bars" style="--d:${300 + i * 120}ms"><h4>${esc(m.label)}</h4>
-      ${rows.map((r, j) => `<div class="sc-bar"><span>${esc(r[0])}</span>
+      ${rows.map((r, j) => `<div class="sc-bar"><span>${esc(String(r[0]).replace(/_/g, " "))}</span>
         <div><i style="--w:${Math.max(3, r[1] * 100 / max)}%;--d:${400 + i * 120 + j * 60}ms"></i></div><b>${fmtNum(r[1])}</b></div>`).join("")}</div>`;
   }
 
