@@ -69,12 +69,14 @@
     live: { label: "Live" },
     uat:  { label: "Go-live pending" },
     dev:  { label: "In development" },
-    hold: { label: "On hold" }
+    hold: { label: "On hold" },
+    support: { label: "Support" }
   };
   const COLS = [
     { id: "live", title: "Live",               color: "var(--live)", statuses: ["live"] },
     { id: "uat",  title: "Go-live pending",    color: "var(--uat)",  statuses: ["uat"] },
     { id: "rest", title: "Other applications", color: "var(--dev)",  statuses: ["dev", "hold"] },
+    { id: "support", title: "Support",         color: "var(--support)", statuses: ["support"] },
     { id: "apis", title: "API's",              color: "var(--navy)" }
   ];
   let DB = null, query = "", editing = false;
@@ -306,7 +308,7 @@
     const t = e.target.closest("button"); if (!t || !editing) return;
     const ds = t.dataset;
     if (ds.add && ds.add !== "apis") {
-      const status = { live: "live", uat: "uat", rest: "dev" }[ds.add];
+      const status = { live: "live", uat: "uat", rest: "dev", support: "support" }[ds.add];
       openModal("Add application", appFields({ status }), async d => {
         if (!d.name.trim()) return "Name is required";
         const a = { id: newId("a"), points: [] }; applyAppForm(a, d);

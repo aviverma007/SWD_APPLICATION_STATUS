@@ -1,7 +1,8 @@
 /* ---------- board layout (apps.html) ---------- */
-.wrap.wide { max-width: 1560px; }
-.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start; margin-top: 18px; }
-@media (max-width: 1200px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wrap.wide { max-width: 1800px; }
+.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; align-items: start; margin-top: 18px; }
+@media (max-width: 1440px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px)  { .board { grid-template-columns: 1fr; } }
 
 .col {
@@ -92,3 +93,21 @@ body.editing .edit-banner { display: block; }
 
 .load-error { margin: 60px auto; max-width: 560px; text-align: center; color: var(--muted); display: none; }
 .load-error code { background: #fff; border: 1px solid var(--line); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+
+/* highlighted status points under each app */
+.board .points { gap: 6px; }
+.board .points li {
+  font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--ink);
+  padding: 7px 10px 7px 26px; border-radius: 9px; background: #f3f5fb; border-left: 3px solid var(--hold);
+}
+.board .points li::before { left: 10px; top: 13px; }
+.board .card.live    .points li { background: var(--live-bg);    border-left-color: var(--live); }
+.board .card.uat     .points li { background: var(--uat-bg);     border-left-color: var(--uat); }
+.board .card.dev     .points li { background: var(--dev-bg);     border-left-color: var(--dev); }
+.board .card.hold    .points li { background: var(--hold-bg);    border-left-color: var(--hold); }
+.board .card.support .points li { background: var(--support-bg); border-left-color: var(--support); }
+.board .card.live    .points li::before { background: var(--live); }
+.board .card.uat     .points li::before { background: var(--uat); }
+.board .card.dev     .points li::before { background: var(--dev); }
+.board .card.support .points li::before { background: var(--support); }
+textarea.pts { font-weight: 600; color: var(--ink); }

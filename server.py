@@ -22,7 +22,7 @@ BACKUPS = os.path.join(DATA_DIR, "backups")
 SEED = os.path.join(ROOT, "seed", "apps.json")
 PORT = int(os.environ.get("SWD_STATUS_PORT", "4300"))
 KEY = os.environ.get("SWD_STATUS_KEY", "admin")
-STATUSES = {"live", "uat", "dev", "hold"}
+STATUSES = {"live", "uat", "dev", "hold", "support"}
 MAX_BODY = 2 * 1024 * 1024
 LOCK = threading.Lock()
 
