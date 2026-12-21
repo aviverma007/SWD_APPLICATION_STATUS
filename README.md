@@ -1,22 +1,32 @@
 # SWD Application Status
 
-A single page listing all Smart World Developers internal applications, each with an **Open** button and a short status.
+Editable board of all Smart World Developers applications: **Live · Go-live pending · Other applications · API's**.
+Every app has an Open button, a live server dot, and status points you write yourself. Edits are saved on the server.
 
-- `index.html`: the landing page. **Open Applications** opens the portal in a new tab.
-- `apps.html`: quick-open links along the top, filter tiles (Live / Go-live pending / In development / On hold), and a card per app with its status points.
-- `status-data.js`: **the only file you edit** to add apps or change links and status.
-- `styles.css`: shared styling.
-
-## Live server check
-Every minute, `apps.html` pings each app URL from the viewer's browser and shows **Server online** or **Not reachable**.
-This only works when the page is opened on the office network over plain `http://` (for example, served from the .28 server).
-
-## Hosting on the .28 server
-Copy the folder anywhere and serve it, e.g.:
-
+## Start (server .28)
 ```powershell
 cd C:\Users\anirudh.verma\Desktop\APPLICATIONS\SWD_APPLICATION_STATUS
-python -m http.server 4300
+git pull
+$env:SWD_STATUS_KEY = "YourPin"      # edit PIN (default: admin)
+python server.py                     # http://192.168.66.28:4300
+```
+Run as a Windows service instead (survives reboot):
+```powershell
+nssm install SWDAppStatus "C:\path\to\python.exe" "server.py"
+nssm set SWDAppStatus AppDirectory "C:\Users\anirudh.verma\Desktop\APPLICATIONS\SWD_APPLICATION_STATUS"
+nssm set SWDAppStatus AppEnvironmentExtra SWD_STATUS_KEY=YourPin
+nssm start SWDAppStatus
 ```
 
-Then open `http://192.168.66.28:4300`. You can also open `index.html` directly from disk.
+## Editing
+Click **✎ Edit** and enter the PIN. Then:
+- type status points under any app (one per line); they save when you click away
+- drag a card to another column, or change the status dropdown
+- ✎ edits name / link / icon / category, 🗑 deletes, **+ Add** creates apps or APIs
+
+## Where data lives
+- `data/apps.json`: live data (git-ignored, so `git pull` never overwrites your edits)
+- `data/backups/`: a copy after every save (last 100)
+- `seed/apps.json`: starting data, used only when `data/apps.json` doesn't exist yet
+
+No installs needed: `server.py` uses only the Python standard library.

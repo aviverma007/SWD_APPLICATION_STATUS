@@ -25,15 +25,15 @@
     </div>
   </main>
 
-  <script src="status-data.js"></script>
   <script>
-    const labels = { live: "Live", uat: "UAT / Go-live pending", dev: "In development", hold: "On hold" };
-    const counts = {};
-    (window.SWD_APPS || []).forEach(a => counts[a.status] = (counts[a.status] || 0) + 1);
-    document.getElementById("stats").innerHTML = Object.keys(labels)
-      .filter(k => counts[k])
-      .map(k => `<span class="pill"><span class="dot ${k}"></span>${counts[k]} ${labels[k]}</span>`)
-      .join("");
+    const labels = { live: "Live", uat: "Go-live pending", dev: "In development", hold: "On hold" };
+    fetch("api/data", { cache: "no-store" }).then(r => r.json()).then(db => {
+      const counts = {};
+      db.apps.forEach(a => counts[a.status] = (counts[a.status] || 0) + 1);
+      document.getElementById("stats").innerHTML = Object.keys(labels).filter(k => counts[k])
+        .map(k => `<span class="pill"><span class="dot ${k}"></span>${counts[k]} ${labels[k]}</span>`).join("")
+        + `<span class="pill">🔌 ${db.apis.length} APIs</span>`;
+    }).catch(() => {});
   </script>
 </body>
 </html>
