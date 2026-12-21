@@ -22,6 +22,7 @@
         <button class="tool brand-edit" id="editBrand" title="Edit title">✎</button>
       </div>
       <input class="search" id="search" type="search" placeholder="Search apps & APIs…" />
+      <button class="btn live-refresh" id="liveBtn" title="Read fresh numbers from every app now">↻ Refresh live data</button>
       <button class="btn" id="editBtn">✎ Edit</button>
     </div>
   </header>
@@ -68,7 +69,7 @@
     green: "#10b981", orange: "#f59e0b", purple: "#6366f1", teal: "#0891b2",
     navy: "#13235b", red: "#ef4444", pink: "#ec4899", grey: "#64748b"
   };
-  let DB = null, query = "", editing = false;
+  let DB = null, LIVE = null, query = "", editing = false;
   let KEY = sessionStorage.getItem("swdEditKey") || "";
 
   const $ = id => document.getElementById(id);
@@ -172,7 +173,11 @@
     const total = `<button class="stat total" data-jump="">
         <div class="label">All applications</div><div class="num">${DB.apps.length}</div>
         <div class="sub">${appCols().length} columns</div></button>`;
-    $("stats").innerHTML = total + DB.columns.map(c => {
+    const users = liveUsers();
+    const usersCard = users.apps ? `<button class="stat users" data-jump="" style="--c:#0f766e">
+        <div class="label">Users across apps</div><div class="num">${fmtNum(users.total)}</div>
+        <div class="sub">live from ${users.apps} apps</div></button>` : "";
+    $("stats").innerHTML = total + usersCard + DB.columns.map(c => {
       const list = itemsIn(c), n = list.length;
       const sub = c.kind === "apis"
         ? `${new Set(list.map(x => x.group)).size} groups · ${list.filter(x => !x.url).length} pending`
@@ -205,6 +210,7 @@
              `<option value="${c.id}" ${c.id === a.column ? "selected" : ""}>Column: ${esc(c.title)}</option>`).join("")}</select>
            <textarea class="pts" data-pts="${a.id}" placeholder="Write status – one point per line">${esc(a.points.join("\n"))}</textarea>`
         : (a.points.length ? `<ul class="points">${a.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : "")}
+      ${liveBlock(a)}
     </article>`;
   }
 
@@ -227,6 +233,90 @@
         </div>`).join("")}
     </div>`).join("");
   }
+
+  /* ================= live numbers ================= */
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  function liveFor(a) {
+    if (!LIVE || !LIVE.apps) return null;
+    for (const [key, v] of Object.entries(LIVE.apps)) {
+      if (norm(a.source) === norm(key) || (v.names || []).some(n => norm(n) === norm(a.name))) return v;
+    }
+    return null;
+  }
+  const fmtNum = n => Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  function fmtInr(n) {
+    n = Number(n) || 0; const a = Math.abs(n);
+    if (a >= 1e7) return "₹" + (n / 1e7).toFixed(2) + " Cr";
+    if (a >= 1e5) return "₹" + (n / 1e5).toFixed(2) + " L";
+    return "₹" + fmtNum(n);
+  }
+  function fmtWhen(v) {
+    const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    if (!m) return v;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    return d.toLocaleString("en-IN", { day: "2-digit", month: "short", ...(m[4] ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
+  }
+  function fmtVal(m) {
+    const v = m.value;
+    if (v === null || v === undefined) return "—";
+    if (m.format === "inr") return fmtInr(v);
+    if (typeof v === "number") return fmtNum(v);
+    return esc(fmtWhen(v));
+  }
+  function liveUsers() {
+    let total = 0, apps = 0;
+    if (!LIVE || !DB) return { total, apps };
+    Object.values(LIVE.apps || {}).forEach(v => {
+      const u = (v.metrics || []).filter(m => m.kind === "users" && typeof m.value === "number");
+      if (u.length) { apps++; total += u.reduce((s, m) => s + m.value, 0); }
+    });
+    return { total, apps };
+  }
+  function liveBlock(a) {
+    const L = liveFor(a);
+    if (!L) return "";
+    if (L.error) return `<div class="live"><div class="live-head"><span class="ldot off"></span>Live data unavailable</div>
+      <div class="live-err" title="${esc(L.error)}">${esc(L.error)}</div></div>`;
+    const sections = [];
+    (L.metrics || []).forEach(m => {
+      let s = sections.find(x => x.name === m.section);
+      if (!s) sections.push(s = { name: m.section, items: [] });
+      s.items.push(m);
+    });
+    const body = sections.map(s => {
+      const kpis = s.items.filter(m => !m.rows), lists = s.items.filter(m => m.rows);
+      return `${s.name ? `<div class="live-sec">${esc(s.name)}</div>` : ""}
+        ${kpis.length ? `<div class="kpis">${kpis.map(m => m.error
+            ? `<div class="kpi err" title="${esc(m.error)}"><b>—</b><span>${esc(m.label)}</span></div>`
+            : `<div class="kpi${m.kind === "users" ? " users" : ""}"><b>${fmtVal(m)}</b><span>${esc(m.label)}</span>${m.note != null && m.note !== "" ? `<i>${esc(/^(as on|file)/.test(String(m.note)) ? m.note : fmtWhen(m.note))}</i>` : ""}</div>`).join("")}</div>` : ""}
+        ${lists.map(m => `<div class="breakdown"><div class="bd-label">${esc(m.label)}</div>
+            ${m.rows.length ? `<div class="bd-rows">${m.rows.map(r => `<span><em>${esc(r[0])}</em><b>${typeof r[1] === "number" ? fmtNum(r[1]) : esc(r[1])}</b></span>`).join("")}</div>`
+                            : `<div class="bd-empty">none</div>`}</div>`).join("")}`;
+    }).join("");
+    return `<details class="live" open><summary class="live-head"><span class="ldot"></span>Live from app <small>${esc(fmtWhen(L.at) || "")}</small></summary>${body}</details>`;
+  }
+  async function loadLive() {
+    try {
+      const r = await fetch("api/live", { cache: "no-store" });
+      if (!r.ok) return;
+      LIVE = await r.json();
+      if (DB) render();
+    } catch (e) {}
+  }
+  $("liveBtn").onclick = async () => {
+    if (!KEY) { toast("Click ✎ Edit and enter the PIN first", true); return; }
+    $("liveBtn").classList.add("spin");
+    const r = await fetch("api/live/refresh", { method: "POST", headers: { "X-Edit-Key": KEY } }).catch(() => null);
+    if (!r || !r.ok) { $("liveBtn").classList.remove("spin"); toast("Couldn't start refresh", true); return; }
+    toast("Reading live numbers from every app…");
+    for (let i = 0; i < 60; i++) {
+      await new Promise(res => setTimeout(res, 2000));
+      await loadLive();
+      if (LIVE && !LIVE.running) break;
+    }
+    $("liveBtn").classList.remove("spin");
+    toast("Live numbers updated ✓");
+  };
 
   /* ================= modal ================= */
   let modalSubmit = null;
@@ -443,10 +533,12 @@
   /* ================= boot ================= */
   $("search").oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
   (async () => {
+    await loadLive();
     const ok = await load();
     if (ok && KEY && await checkKey(KEY)) setEditing(true);
     else if (KEY) { KEY = ""; sessionStorage.removeItem("swdEditKey"); }
   })();
+  setInterval(loadLive, 120000);
   </script>
 </body>
 </html>

@@ -13,6 +13,8 @@ import json
 import os
 import shutil
 import threading
+
+import live
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -166,6 +168,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
+        if path == "/api/live":
+            return self.send_json(200, live.snapshot())
         if path == "/api/data":
             with LOCK:
                 return self.send_json(200, read_db())
@@ -174,6 +178,12 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path.split("?")[0] == "/api/live/refresh":
+            if not self.authorised():
+                return self.send_json(401, {"error": "wrong edit PIN"})
+            started = not live.STATE["running"]
+            threading.Thread(target=live.refresh, daemon=True).start()
+            return self.send_json(202, {"started": started})
         if self.path.split("?")[0] == "/api/login":
             return self.send_json(200 if self.authorised() else 401, {"ok": self.authorised()})
         return self.send_json(404, {"error": "not found"})
@@ -208,4 +218,7 @@ if __name__ == "__main__":
     print(f"SWD Application Status on http://0.0.0.0:{PORT}  (data: {DATA})")
     if KEY == "admin":
         print("Edit PIN is the default 'admin' - set SWD_STATUS_KEY to change it.")
+    live.start_background()
+    print("Live numbers: collectors.json, refreshed every few minutes" + ("" if live.pyodbc else
+          "  (pyodbc missing - run: python -m pip install pyodbc)"))
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

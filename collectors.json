@@ -1,0 +1,169 @@
+{
+  "_help": "Live numbers per app. 'apps' = card names this block belongs to. Paths/globs are relative to the APPLICATIONS folder (parent of this app). SQL logins come from each app's own .env (env_glob); without one, Windows login is used. Edit queries freely, then restart server.py (or press Refresh live data).",
+  "refresh_minutes": 10,
+  "apps": [
+    {
+      "key": "leasing",
+      "apps": ["Smart Leasing"],
+      "sql": { "server": "localhost", "database": "SmartDeskApp", "env_glob": ["*easing*/backend/.env"], "vars_from_env": { "S": "DB_SCHEMA" } },
+      "vars": { "S": "leasing" },
+      "metrics": [
+        { "section": "Users & masters", "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM {S}.Users WHERE ISNULL(Active,'Active')='Active'" },
+        { "section": "Users & masters", "label": "Customers", "sql": "SELECT COUNT(*) FROM {S}.Customers" },
+        { "section": "Users & masters", "label": "Brands", "sql": "SELECT COUNT(*) FROM {S}.Brands" },
+        { "section": "Units & leases", "labels": ["Units", "Leased units", "Vacant units"], "sql": "SELECT COUNT(*), SUM(CASE WHEN Status='Leased' THEN 1 ELSE 0 END), SUM(CASE WHEN Status='Vacant' THEN 1 ELSE 0 END) FROM {S}.Units" },
+        { "section": "Units & leases", "labels": ["Active leases", "Leases awaiting approval"], "sql": "SELECT SUM(CASE WHEN UPPER(Status)='ACTIVE' THEN 1 ELSE 0 END), SUM(CASE WHEN DocStatus='Pending' THEN 1 ELSE 0 END) FROM {S}.Leases" },
+        { "section": "Billing", "labels": ["Invoices", "Invoices this month", "Total billed"], "formats": ["num", "num", "inr"], "sql": "SELECT COUNT(*), SUM(CASE WHEN Ym=FORMAT(GETDATE(),'yyyy-MM') THEN 1 ELSE 0 END), ISNULL(SUM(Total),0) FROM {S}.Invoices WHERE ISNULL(DocStatus,'Approved')='Approved'" },
+        { "section": "Billing", "labels": ["Unpaid / partial invoices", "Outstanding", "Overdue invoices"], "formats": ["num", "inr", "num"], "sql": "WITH x AS (SELECT i.Total, i.DueDate, ISNULL(c.paid,0)+ISNULL(cn.cr,0) s FROM {S}.Invoices i OUTER APPLY (SELECT SUM(Amount) paid FROM {S}.Collections WHERE InvoiceId=i.Id AND ISNULL(DocStatus,'Approved')='Approved') c OUTER APPLY (SELECT SUM(CASE WHEN NoteType='Credit' THEN Total ELSE -Total END) cr FROM {S}.CreditNotes WHERE InvoiceId=i.Id AND ISNULL(DocStatus,'Approved')='Approved') cn WHERE ISNULL(i.DocStatus,'Approved')='Approved') SELECT SUM(CASE WHEN s+0.5<Total THEN 1 ELSE 0 END), ISNULL(SUM(CASE WHEN s+0.5<Total THEN Total-s ELSE 0 END),0), SUM(CASE WHEN s+0.5<Total AND DueDate<CAST(GETDATE() AS date) THEN 1 ELSE 0 END) FROM x" },
+        { "section": "Billing", "labels": ["Receipts this month", "Received this month"], "formats": ["num", "inr"], "sql": "SELECT COUNT(*), ISNULL(SUM(Amount),0) FROM {S}.Collections WHERE ISNULL(DocStatus,'Approved')='Approved' AND CollDate >= DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1)" },
+        { "section": "Billing", "label": "Pending approvals", "sql": "SELECT (SELECT COUNT(*) FROM {S}.Invoices WHERE DocStatus='Pending')+(SELECT COUNT(*) FROM {S}.Collections WHERE DocStatus='Pending')+(SELECT COUNT(*) FROM {S}.CreditNotes WHERE DocStatus='Pending')" }
+      ]
+    },
+    {
+      "key": "dashboard",
+      "apps": ["Sales & Leasing Dashboard", "Dashboard"],
+      "sql": { "server": "localhost", "database": "master", "database_fixed": true },
+      "metrics": [
+        { "section": "Users", "kind": "users", "label": "Dashboard users", "sql": "SELECT COUNT(*) FROM VendorGlobe_PR.dbo.DASH_USERS WHERE Active=1" },
+        { "section": "Tabs", "label": "Business Overview / Bookings", "base_glob": "*DASHBOARD_SWD*", "as_on": "ts:DATA_AS_ON" },
+        { "section": "Tabs", "label": "EOI / Advance", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/eoiData.json", "as_on": "meta.asOn" },
+        { "section": "Tabs", "label": "Inventory", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/smartworldInventory.json", "as_on": "ts:INVR_AS_ON" },
+        { "section": "Tabs", "label": "Target vs Actual", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/targetData.json" },
+        { "section": "Tabs", "label": "Channel Partners", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/cpAnalytics.json" },
+        { "section": "Tabs", "label": "Gallery Footfall", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/footfallVisits.json" },
+        { "section": "Tabs", "label": "Digital Leads", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/digitalEnquiries.json" },
+        { "section": "Tabs", "label": "Projects / Project Tracker", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/projectTracker.json", "as_on": "meta.asOn" },
+        { "section": "Tabs", "label": "Case Management", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/caseManagement.json" },
+        { "section": "Tabs", "label": "Loan Details", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/loanData.json", "as_on": "meta.asOn" },
+        { "section": "Tabs", "label": "Collection", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/collections.json", "as_on": "meta.asOn" },
+        { "section": "Tabs", "label": "SAP Collection", "base_glob": "*DASHBOARD_SWD*", "as_on": "ts:ZREC_AS_ON" },
+        { "section": "Tabs", "label": "Due / Undue", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/dappData.json", "as_on": "meta.asOn" },
+        { "section": "Tabs", "label": "Cost (non-project)", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/costNonProject.json", "as_on": "ts:ZALR_AS_ON" },
+        { "section": "Tabs", "label": "Vendor Ageing", "base_glob": "*DASHBOARD_SWD*", "file": "src/data/vendorAgeing.json" },
+        { "section": "Live SAP feeds", "label": "Bookings (PDRN) rows", "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_PDRN" },
+        { "section": "Live SAP feeds", "label": "Inventory (INVR) rows", "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_INVR" },
+        { "section": "Live SAP feeds", "label": "Receipts (ZREC) rows", "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZREC" },
+        { "section": "Live SAP feeds", "label": "Cost non-project (ZALR) rows", "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZALR_NP" },
+        { "section": "Live SAP feeds", "label": "Cost project (ZALR) rows", "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZALR_PJ" },
+        { "section": "Live SAP feeds", "label": "Due / Undue (DAPP) rows", "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZDAPP" },
+        { "section": "Live SAP feeds", "label": "PR to PO lines (zpr2po)", "sql": "SELECT COUNT(*) FROM PR2PO.dbo.SAP_PR2PO" }
+      ]
+    },
+    {
+      "key": "preonboarding",
+      "apps": ["HR Pre-Onboarding", "HR Careers Portal"],
+      "sql": { "server": "localhost", "database": "HR_PREONBOARDING", "env_glob": ["*ONBOARD*/backend/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM dbo.HR_Users WHERE IsActive=1" },
+        { "labels": ["Open jobs", "Openings"], "sql": "SELECT COUNT(*), ISNULL(SUM(Openings),0) FROM dbo.Jobs WHERE Active=1" },
+        { "labels": ["Referrals", "Onboarding ready", "Rejected"], "sql": "SELECT COUNT(*), SUM(CASE WHEN Status='onboarding_ready' THEN 1 ELSE 0 END), SUM(CASE WHEN Status='rejected' THEN 1 ELSE 0 END) FROM dbo.Referrals" },
+        { "label": "Referrals by stage", "rows": "SELECT REPLACE(Status,'_',' '), COUNT(*) FROM dbo.Referrals GROUP BY Status ORDER BY COUNT(*) DESC" },
+        { "label": "Joining invites", "rows": "SELECT Status, COUNT(*) FROM dbo.JoiningInvites GROUP BY Status ORDER BY COUNT(*) DESC" },
+        { "label": "Exit records", "sql": "SELECT COUNT(*) FROM dbo.ExitRecords" }
+      ]
+    },
+    {
+      "key": "smartdesk",
+      "apps": ["SmartDesk"],
+      "sql": { "server": "localhost", "database": "SmartDeskApp", "env_glob": ["*smartdesk*/backend-userrights/.env", "*smartdesk*/backend/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Registered users", "sql": "SELECT COUNT(*) FROM dbo.AppUsers" },
+        { "label": "Employees in directory", "sql": "SELECT COUNT(*) FROM dbo.DirectoryEmployees WHERE DeletedAt IS NULL" },
+        { "label": "Access requests", "rows": "SELECT Status, COUNT(*) FROM dbo.AccessRequests GROUP BY Status ORDER BY COUNT(*) DESC" },
+        { "label": "Asset requests", "rows": "SELECT Status, COUNT(*) FROM dbo.AssetRequests GROUP BY Status ORDER BY COUNT(*) DESC" },
+        { "label": "Self asset requests", "rows": "SELECT Status, COUNT(*) FROM dbo.AssetSelfRequests GROUP BY Status ORDER BY COUNT(*) DESC" },
+        { "label": "Onboarding", "rows": "SELECT Status, COUNT(*) FROM dbo.Onboarding GROUP BY Status ORDER BY COUNT(*) DESC" }
+      ]
+    },
+    {
+      "key": "vendorglobe",
+      "apps": ["VendorGlobe API"],
+      "sql": { "server": "localhost", "database": "master", "database_fixed": true },
+      "metrics": [
+        { "labels": ["QMS PRs stored", "Last PR fetch"], "sql": "SELECT COUNT(*), MAX(fetched_at) FROM VendorGlobe_PR.dbo.PRReportHistory" },
+        { "labels": ["NFA TAT records", "Last NFA fetch"], "sql": "SELECT COUNT(*), MAX(fetched_at) FROM VendorGlobe_PR.dbo.PRNFATatReportHistory" },
+        { "labels": ["SAP PRs (OData)", "Last SAP PR sync"], "sql": "SELECT COUNT(*), MAX(fetched_at) FROM PR2PO.dbo.ODATA_PR" },
+        { "labels": ["SAP POs (OData)", "Last SAP PO sync"], "sql": "SELECT COUNT(*), MAX(fetched_at) FROM PR2PO.dbo.ODATA_PO" },
+        { "label": "PR to PO lines (zpr2po)", "sql": "SELECT COUNT(*) FROM PR2PO.dbo.SAP_PR2PO" }
+      ]
+    },
+    {
+      "key": "mcreview",
+      "apps": ["MC Review (NFA Portal)", "MC Review"],
+      "sql": { "server": "2023-DT1", "database": "MCReviewDB", "env_glob": ["*MC_Review*/mc-review/backend/.env", "*MC*Review*/backend/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM dbo.MC_Users WHERE IsActive=1" },
+        { "labels": ["NFA entries", "Open entries", "Presented to MC"], "sql": "SELECT COUNT(*), SUM(CASE WHEN IsOpen=1 THEN 1 ELSE 0 END), SUM(CASE WHEN PresentToMC=1 THEN 1 ELSE 0 END) FROM dbo.MC_Entries" },
+        { "label": "Entries by status", "rows": "SELECT ISNULL(Status,'—'), COUNT(*) FROM dbo.MC_Entries GROUP BY Status ORDER BY COUNT(*) DESC" },
+        { "labels": ["QMS NFAs mirrored", "Last QMS sync"], "sql": "SELECT (SELECT COUNT(*) FROM dbo.MC_QmsNfa), (SELECT MAX(FinishedAt) FROM dbo.MC_QmsSyncLog WHERE Ok=1)" },
+        { "label": "Order numbers issued", "sql": "SELECT COUNT(*) FROM dbo.MC_OrderRegister" }
+      ]
+    },
+    {
+      "key": "itmanager",
+      "apps": ["IT Manager"],
+      "metrics": [
+        { "label": "Apps tracked", "json_glob": "*IT_MANAGER*/server/data/db.json", "path": "apps", "op": "count" },
+        { "label": "Apps by status", "json_glob": "*IT_MANAGER*/server/data/db.json", "path": "apps", "op": "group", "field": "status" },
+        { "kind": "users", "label": "Users", "json_glob": "*IT_MANAGER*/server/data/db.json", "path": "users", "op": "count_where", "where": { "field": "active", "eq": true } },
+        { "label": "Helpdesk tickets", "json_glob": "*IT_MANAGER*/server/data/db.json", "path": "tickets", "op": "count" },
+        { "label": "Open tickets", "json_glob": "*IT_MANAGER*/server/data/db.json", "path": "tickets", "op": "count_where", "where": { "field": "status", "not_in": ["Closed", "Resolved", "Cancelled", "Canceled", "Completed"] } }
+      ]
+    },
+    {
+      "key": "scorecard",
+      "apps": ["IT Scorecard"],
+      "sql": { "server": "localhost", "database": "IT_SCORECARD", "env_glob": ["*SCORECARD*/backend/.env"] },
+      "metrics": [
+        { "label": "Records per tab", "rows": "SELECT Module, COUNT(*) FROM dbo.ScorecardRecords GROUP BY Module ORDER BY COUNT(*) DESC" },
+        { "labels": ["Last sync", "Sync status"], "sql": "SELECT TOP 1 FinishedAt, Status FROM dbo.SyncLog ORDER BY SyncId DESC" }
+      ]
+    },
+    {
+      "key": "cnms",
+      "apps": ["Network Monitoring (CNMS)", "CNMS"],
+      "sql": { "server": "localhost", "database": "NetMonitor", "env_glob": ["*CNMS*/backend/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM dbo.Users WHERE IsActive=1" },
+        { "labels": ["Devices", "Devices up", "Devices down"], "sql": "SELECT COUNT(*), SUM(CASE WHEN Status='up' THEN 1 ELSE 0 END), SUM(CASE WHEN Status='down' THEN 1 ELSE 0 END) FROM dbo.Devices WHERE ISNULL(MonitorEnabled,1)=1" },
+        { "labels": ["Network hosts", "Hosts online"], "sql": "SELECT COUNT(*), SUM(CASE WHEN IsOnline=1 THEN 1 ELSE 0 END) FROM dbo.Hosts" },
+        { "label": "Open alerts", "sql": "SELECT COUNT(*) FROM dbo.Alerts WHERE Status<>'resolved'" },
+        { "label": "ISP links", "rows": "SELECT Name + ' (' + ISNULL(Status,'?') + ')', ISNULL(LastLatencyMs,0) FROM dbo.IspLinks WHERE IsActive=1 ORDER BY Name" },
+        { "label": "AD computers", "sql": "SELECT COUNT(*) FROM dbo.AdComputers WHERE ISNULL(Enabled,1)=1" }
+      ]
+    },
+    {
+      "key": "novade",
+      "apps": ["SWD Quality (Novade)", "SWD Quality"],
+      "sql": { "server": "localhost", "database": "NOVADE_SWD", "env_glob": ["*NOVADE*/server/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM nv.app_users WHERE is_active=1" },
+        { "label": "Accounts", "sql": "SELECT COUNT(*) FROM nv.accounts WHERE ISNULL(is_active,1)=1" },
+        { "labels": ["Projects", "Forms", "Defects", "Open defects", "Cases"], "sql": "SET NOCOUNT ON; DECLARE @s NVARCHAR(MAX)=N''; SELECT @s=@s+CASE WHEN @s=N'' THEN N'' ELSE N' UNION ALL ' END+N'SELECT (SELECT COUNT(*) FROM '+QUOTENAME(db_name)+N'.nv.projects) p,(SELECT COUNT(*) FROM '+QUOTENAME(db_name)+N'.nv.forms WHERE ISNULL(is_deleted,0)=0) f,(SELECT COUNT(*) FROM '+QUOTENAME(db_name)+N'.nv.defects) d,(SELECT COUNT(*) FROM '+QUOTENAME(db_name)+N'.nv.defects WHERE closed_at IS NULL AND ISNULL(is_archived,0)=0) od,(SELECT COUNT(*) FROM '+QUOTENAME(db_name)+N'.nv.cases) c' FROM nv.accounts WHERE ISNULL(is_active,1)=1 AND DB_ID(db_name) IS NOT NULL; IF @s=N'' SET @s=N'SELECT (SELECT COUNT(*) FROM nv.projects) p,(SELECT COUNT(*) FROM nv.forms WHERE ISNULL(is_deleted,0)=0) f,(SELECT COUNT(*) FROM nv.defects) d,(SELECT COUNT(*) FROM nv.defects WHERE closed_at IS NULL AND ISNULL(is_archived,0)=0) od,(SELECT COUNT(*) FROM nv.cases) c'; SET @s=N'SELECT SUM(p),SUM(f),SUM(d),SUM(od),SUM(c) FROM ('+@s+N') x'; EXEC sp_executesql @s;" }
+      ]
+    },
+    {
+      "key": "m3m",
+      "apps": ["M3M 1.O", "M3M One"],
+      "sql": { "server": "localhost", "database": "M3M_1O", "env_glob": ["*M3M_1*/backend/.env", "*M3M*/backend/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM dbo.users" },
+        { "label": "Projects", "sql": "SELECT COUNT(*) FROM dbo.projects" },
+        { "label": "Projects by status", "rows": "SELECT ISNULL(status,'—'), COUNT(*) FROM dbo.projects GROUP BY status ORDER BY COUNT(*) DESC" },
+        { "label": "Contributor tasks", "rows": "SELECT ISNULL(status,'—'), COUNT(*) FROM dbo.contributorTasks GROUP BY status ORDER BY COUNT(*) DESC" },
+        { "label": "Design briefs", "rows": "SELECT ISNULL(status,'—'), COUNT(*) FROM dbo.designBriefInputs GROUP BY status ORDER BY COUNT(*) DESC" }
+      ]
+    },
+    {
+      "key": "docflow",
+      "apps": ["Document Flow"],
+      "sql": { "server": "localhost", "database": "DocFlowDB", "env_glob": ["*Doc*Flow*/backend/.env"] },
+      "metrics": [
+        { "kind": "users", "label": "Users", "sql": "SELECT COUNT(*) FROM docflow.users WHERE is_active=1" },
+        { "label": "Documents", "sql": "SELECT COUNT(*) FROM docflow.documents" },
+        { "label": "Documents by status", "rows": "SELECT ISNULL(status,'—'), COUNT(*) FROM docflow.documents GROUP BY status ORDER BY COUNT(*) DESC" },
+        { "label": "Movements", "rows": "SELECT ISNULL(status,'—'), COUNT(*) FROM docflow.movements GROUP BY status ORDER BY COUNT(*) DESC" }
+      ]
+    }
+  ]
+}
