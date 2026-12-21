@@ -192,7 +192,7 @@
     const usersCard = users.apps ? `<button class="stat users${f === "users" ? " active" : ""}" data-filter="users" style="--c:#0f766e">
         <div class="label">Users across apps</div><div class="num">${fmtNum(users.total)}</div>
         <div class="sub">live from ${users.apps} apps</div></button>` : "";
-    $("stats").innerHTML = total + usersCard + DB.columns.map(c => {
+    $("stats").innerHTML = total + DB.columns.map(c => {
       const list = itemsIn(c), n = list.length;
       const sub = c.kind === "apis"
         ? `${new Set(list.map(x => x.group)).size} groups · ${list.filter(x => !x.url).length} pending`
