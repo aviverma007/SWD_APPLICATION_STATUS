@@ -264,3 +264,25 @@ body.editing .btn.live-refresh { display: inline-flex; }
 .bd-rows span:nth-child(even) { background: #fafbfd; }
 .bd-rows em { font-weight: 600; color: #334166; }
 .bd-rows b { font-weight: 800; }
+
+/* ===== sidebar-style sections inside live panels ===== */
+.sec { margin-top: 6px; }
+.live-sec {
+  all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  margin: 8px 0 4px; padding: 2px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #8a93ab;
+}
+.live-sec:hover { color: var(--ink); }
+.sec-n { font-size: 10px; font-weight: 700; color: #a3abc2; letter-spacing: 0; }
+.sec-chev { margin-left: auto; font-size: 10px; transition: transform .25s; transform: rotate(-90deg); }
+.sec.open .sec-chev { transform: none; }
+.sec-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1); }
+.sec.open .sec-body { grid-template-rows: 1fr; }
+.sec-inner { overflow: hidden; min-height: 0; }
+/* rows: icon · label · value(unit) / note */
+.kpi { grid-template-columns: auto 1fr auto; grid-template-areas: "ico label value" "ico note note"; }
+.kpi .ico { grid-area: ico; width: 16px; height: 16px; color: #64748b; margin-right: 2px; align-self: start; margin-top: 1px; }
+.kpi:not(:has(.ico)) { grid-template-columns: 0 1fr auto; column-gap: 0; }
+.kpi:not(:has(.ico)) span { padding-right: 10px; }
+.kpi b small { font-size: 10.5px; font-weight: 600; color: #8a93ab; margin-left: 4px; }
+.kpi.users .ico { color: #0f766e; }
+.kpi.err i { color: #c0a4a4; }

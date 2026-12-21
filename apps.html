@@ -300,15 +300,22 @@
       if (!s) sections.push(s = { name: m.section, items: [] });
       s.items.push(m);
     });
+    const noteTxt = n => n != null && n !== "" ? `<i>${esc(/^(as on|file)/.test(String(n)) ? n : "updated " + fmtWhen(n))}</i>` : "";
+    const row = m => m.error
+      ? `<div class="kpi err" title="${esc(m.error)}">${icon(m.icon)}<span>${esc(m.label)}</span><b>—</b><i>not available</i></div>`
+      : `<div class="kpi${m.kind === "users" ? " users" : ""}">${icon(m.icon)}<span>${esc(m.label)}</span>
+           <b>${fmtVal(m)}${m.unit && typeof m.value === "number" ? `<small>${esc(m.unit)}</small>` : ""}</b>${noteTxt(m.note)}</div>`;
     const body = sections.map(s => {
       const kpis = s.items.filter(m => !m.rows), lists = s.items.filter(m => m.rows);
-      return `${s.name ? `<div class="live-sec">${esc(s.name)}</div>` : ""}
-        ${kpis.length ? `<div class="kpis">${kpis.map(m => m.error
-            ? `<div class="kpi err" title="${esc(m.error)}"><b>—</b><span>${esc(m.label)}</span></div>`
-            : `<div class="kpi${m.kind === "users" ? " users" : ""}"><b>${fmtVal(m)}</b><span>${esc(m.label)}</span>${m.note != null && m.note !== "" ? `<i>${esc(/^(as on|file)/.test(String(m.note)) ? m.note : fmtWhen(m.note))}</i>` : ""}</div>`).join("")}</div>` : ""}
+      const inner = `${kpis.length ? `<div class="kpis">${kpis.map(row).join("")}</div>` : ""}
         ${lists.map(m => `<div class="breakdown"><div class="bd-label">${esc(m.label)}</div>
             ${m.rows.length ? `<div class="bd-rows">${m.rows.map(r => `<span><em>${esc(String(r[0]).replace(/_/g, " "))}</em><b>${typeof r[1] === "number" ? fmtNum(r[1]) : esc(r[1])}</b></span>`).join("")}</div>`
                             : `<div class="bd-empty">none</div>`}</div>`).join("")}`;
+      if (!s.name) return inner;
+      const key = a.id + "|" + s.name, shut = closedSecs.has(key);
+      return `<div class="sec${shut ? "" : " open"}" data-sec="${esc(key)}">
+        <button type="button" class="live-sec">${esc(s.name)}<span class="sec-n">${s.items.length}</span><span class="sec-chev">▾</span></button>
+        <div class="sec-body"><div class="sec-inner">${inner}</div></div></div>`;
     }).join("");
     const peek = (L.metrics || []).filter(m => !m.rows && !m.error && m.value !== "—")
       .sort((x, y) => (y.kind === "users") - (x.kind === "users")).slice(0, 3)
@@ -320,6 +327,32 @@
       <div class="live-body"><div class="live-inner"><div class="live-meta">Updated ${esc(fmtWhen(L.at) || "")}${L.source ? " · " + esc(L.source) : ""}</div>${body}</div></div>
     </div>`;
   }
+  /* small line icons (Lucide-style) for live rows */
+  const ICONS = {
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    layout: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2Z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 18c1.5-2 3-2 4 0s2.5 0 4-2"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    handshake: '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8"/>',
+    filter: '<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
+    zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    building2: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+    building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+    hardhat: '<path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5M4 15v-3a6 6 0 0 1 6-6M14 6a6 6 0 0 1 6 6v3"/>',
+    headset: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+    landmark: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>',
+    banknote: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+    rupee: '<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3M9 13c6.67 0 6.67-10 0-10"/>',
+    calendar: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5M16 2v4M8 2v4M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1 1"/>',
+    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    workflow: '<rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+    scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>'
+  };
+  const icon = n => n && ICONS[n] ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>` : "";
+  let closedSecs = new Set();
+  try { closedSecs = new Set(JSON.parse(localStorage.getItem("swdClosedSecs") || "[]")); } catch (e) {}
+
   /* live panel open/closed state (remembered per browser) */
   let openLive = new Set();
   try { openLive = new Set(JSON.parse(localStorage.getItem("swdLiveOpen") || "[]")); } catch (e) {}
@@ -452,6 +485,14 @@
   });
   $("board").addEventListener("click", e => { if (e.target.closest(".show-all")) setFilter(""); });
 
+  /* fold / unfold a section inside a live panel (like the dashboard sidebar) */
+  $("board").addEventListener("click", e => {
+    const t = e.target.closest(".live-sec"); if (!t) return;
+    const sec = t.closest(".sec"), key = sec.dataset.sec;
+    sec.classList.toggle("open");
+    sec.classList.contains("open") ? closedSecs.delete(key) : closedSecs.add(key);
+    try { localStorage.setItem("swdClosedSecs", JSON.stringify([...closedSecs])); } catch (e) {}
+  });
   /* open / close a live panel */
   $("board").addEventListener("click", e => {
     const t = e.target.closest(".live-toggle"); if (!t) return;

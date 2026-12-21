@@ -116,152 +116,166 @@
         {
           "section": "Users",
           "kind": "users",
+          "icon": "users",
           "label": "Dashboard users",
           "sql": "SELECT COUNT(*) FROM VendorGlobe_PR.dbo.DASH_USERS WHERE Active=1"
         },
         {
-          "section": "Tabs",
-          "label": "Business Overview / Bookings",
-          "base_glob": "*DASHBOARD_SWD*",
-          "as_on": "ts:DATA_AS_ON"
+          "section": "Sales",
+          "icon": "layout",
+          "label": "Business Overview",
+          "unit": "units",
+          "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_INVR"
         },
         {
-          "section": "Tabs",
-          "label": "EOI / Advance",
+          "section": "Sales",
+          "icon": "receipt",
+          "label": "Bookings",
+          "unit": "bookings",
+          "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_PDRN"
+        },
+        {
+          "section": "Sales",
+          "icon": "file",
+          "label": "EOI/Advance",
+          "unit": "records",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/eoiData.json",
-          "as_on": "meta.asOn",
-          "list": "R"
+          "list": "R",
+          "as_on": "meta.asOn"
         },
         {
-          "section": "Tabs",
-          "label": "Inventory",
-          "base_glob": "*DASHBOARD_SWD*",
-          "file": "src/data/smartworldInventory.json",
-          "as_on": "ts:INVR_AS_ON",
-          "list": "U"
-        },
-        {
-          "section": "Tabs",
-          "label": "Target vs Actual (projects)",
+          "section": "Sales",
+          "icon": "target",
+          "label": "Target vs Actual",
+          "unit": "projects",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/targetData.json",
           "list": "projects"
         },
         {
-          "section": "Tabs",
+          "section": "Sales",
+          "icon": "handshake",
           "label": "Channel Partners",
+          "unit": "records",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/cpAnalytics.json",
           "list": "R"
         },
         {
-          "section": "Tabs",
+          "section": "Sales",
+          "icon": "filter",
           "label": "Gallery Footfall",
+          "unit": "visits",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/footfallVisits.json",
           "list": "R"
         },
         {
-          "section": "Tabs",
+          "section": "Sales",
+          "icon": "zap",
           "label": "Digital Leads",
+          "unit": "leads",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/digitalEnquiries.json",
           "list": "R"
         },
         {
-          "section": "Tabs",
-          "label": "Projects / Project Tracker",
+          "section": "Inventory Tracker",
+          "icon": "building2",
+          "label": "Inventory",
+          "unit": "units",
           "base_glob": "*DASHBOARD_SWD*",
-          "file": "src/data/projectTracker.json",
-          "as_on": "meta.asOn",
-          "list": "T"
+          "file": "src/data/smartworldInventory.json",
+          "list": "U",
+          "as_on": "ts:INVR_AS_ON"
         },
         {
-          "section": "Tabs",
+          "section": "Inventory Tracker",
+          "icon": "building",
+          "label": "Projects",
+          "unit": "projects",
+          "base_glob": "*DASHBOARD_SWD*",
+          "file": "src/data/smartworldInventory.json",
+          "list": "P",
+          "as_on": "ts:INVR_AS_ON"
+        },
+        {
+          "section": "Inventory Tracker",
+          "icon": "hardhat",
+          "label": "Project Tracker",
+          "unit": "tasks",
+          "base_glob": "*DASHBOARD_SWD*",
+          "file": "src/data/projectTracker.json",
+          "list": "T",
+          "as_on": "meta.asOn"
+        },
+        {
+          "section": "CRM",
+          "icon": "headset",
           "label": "Case Management",
+          "unit": "cases",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/caseManagement.json",
           "list": "R"
         },
         {
-          "section": "Tabs",
+          "section": "CRM",
+          "icon": "landmark",
           "label": "Loan Details",
+          "unit": "loans",
           "base_glob": "*DASHBOARD_SWD*",
           "file": "src/data/loanData.json",
-          "as_on": "meta.asOn",
-          "list": "L"
-        },
-        {
-          "section": "Tabs",
-          "label": "Collection",
-          "base_glob": "*DASHBOARD_SWD*",
-          "file": "src/data/collections.json",
-          "as_on": "meta.asOn",
-          "list": "R"
-        },
-        {
-          "section": "Tabs",
-          "label": "SAP Collection",
-          "base_glob": "*DASHBOARD_SWD*",
-          "as_on": "ts:ZREC_AS_ON"
-        },
-        {
-          "section": "Tabs",
-          "label": "Due / Undue",
-          "base_glob": "*DASHBOARD_SWD*",
-          "file": "src/data/dappData.json",
+          "list": "L",
           "as_on": "meta.asOn"
         },
         {
-          "section": "Tabs",
-          "label": "Cost (non-project)",
+          "section": "CRM",
+          "icon": "banknote",
+          "label": "Collection",
+          "unit": "receipts",
           "base_glob": "*DASHBOARD_SWD*",
-          "file": "src/data/costNonProject.json",
-          "as_on": "ts:ZALR_AS_ON",
-          "list": "L"
+          "file": "src/data/collections.json",
+          "list": "R",
+          "as_on": "meta.asOn"
         },
         {
-          "section": "Tabs",
-          "label": "Vendor Ageing",
-          "base_glob": "*DASHBOARD_SWD*",
-          "file": "src/data/vendorAgeing.json",
-          "list": "L"
-        },
-        {
-          "section": "Live SAP feeds",
-          "label": "Bookings (PDRN) rows",
-          "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_PDRN"
-        },
-        {
-          "section": "Live SAP feeds",
-          "label": "Inventory (INVR) rows",
-          "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_INVR"
-        },
-        {
-          "section": "Live SAP feeds",
-          "label": "Receipts (ZREC) rows",
+          "section": "CRM",
+          "icon": "rupee",
+          "label": "SAP Collection",
+          "unit": "rows",
           "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZREC"
         },
         {
-          "section": "Live SAP feeds",
-          "label": "Cost non-project (ZALR) rows",
-          "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZALR_NP"
-        },
-        {
-          "section": "Live SAP feeds",
-          "label": "Cost project (ZALR) rows",
-          "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZALR_PJ"
-        },
-        {
-          "section": "Live SAP feeds",
-          "label": "Due / Undue (DAPP) rows",
+          "section": "CRM",
+          "icon": "calendar",
+          "label": "Due / Undue",
+          "unit": "rows",
           "sql": "SELECT COUNT(*), MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZDAPP"
         },
         {
-          "section": "Live SAP feeds",
-          "label": "PR to PO lines (zpr2po)",
-          "sql": "SELECT COUNT(*) FROM PR2PO.dbo.SAP_PR2PO"
+          "section": "Procurement",
+          "icon": "wallet",
+          "label": "Cost",
+          "unit": "lines",
+          "sql": "SELECT (SELECT COUNT(*) FROM PDRN.dbo.SAP_ZALR_NP)+(SELECT COUNT(*) FROM PDRN.dbo.SAP_ZALR_PJ), (SELECT MAX(x) FROM (VALUES ((SELECT MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZALR_NP)), ((SELECT MAX(LOADED_AT) FROM PDRN.dbo.SAP_ZALR_PJ))) v(x))"
+        },
+        {
+          "section": "Procurement",
+          "icon": "workflow",
+          "label": "PR to PO",
+          "unit": "lines",
+          "sql": "SELECT (SELECT COUNT(*) FROM PR2PO.dbo.SAP_PR2PO), (SELECT MAX(fetched_at) FROM PR2PO.dbo.ODATA_PO)"
+        },
+        {
+          "section": "P&L",
+          "icon": "scale",
+          "label": "Profit vs Loss",
+          "unit": "projects",
+          "base_glob": "*DASHBOARD_SWD*",
+          "file": "src/data/smartworldInventory.json",
+          "list": "P",
+          "as_on": "ts:ZALR_AS_ON"
         }
       ]
     },

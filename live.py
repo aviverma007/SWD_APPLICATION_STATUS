@@ -254,7 +254,8 @@ def collect_app(c):
         return q
 
     for m in c.get("metrics", []):
-        base = {"section": m.get("section", ""), "kind": m.get("kind", ""), "format": m.get("format", "")}
+        base = {"section": m.get("section", ""), "kind": m.get("kind", ""), "format": m.get("format", ""),
+                "icon": m.get("icon", ""), "unit": m.get("unit", "")}
         labels = m.get("labels") or [m.get("label", "")]
         try:
             if "sql" in m or "rows" in m:
