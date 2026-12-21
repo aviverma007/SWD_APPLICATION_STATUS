@@ -113,7 +113,23 @@ def connect(cfg, varsd):
     pwd = pick(env, "DB_PASSWORD", "DB_PASS", "SQL_PASSWORD") or os.environ.get("SWD_SQL_PASSWORD")
     cs = f"DRIVER={{{driver()}}};SERVER={server};DATABASE={database};Encrypt=no;TrustServerCertificate=yes;"
     cs += f"UID={user};PWD={{{pwd}}};" if user and pwd else "Trusted_Connection=yes;"
-    conn = pyodbc.connect(cs, timeout=8, autocommit=True)
+    try:
+        conn = pyodbc.connect(cs, timeout=8, autocommit=True)
+    except pyodbc.Error as e:
+        msg = str(e)
+        if "18456" in msg or "4060" in msg:  # login failed: often the database simply isn't on this server
+            try:
+                chk = pyodbc.connect(cs.replace(f"DATABASE={database};", "DATABASE=master;"), timeout=8, autocommit=True)
+                exists = chk.cursor().execute("SELECT DB_ID(?)", database).fetchone()[0]
+                chk.close()
+                if exists is None:
+                    raise RuntimeError(f"database {database} not found on {server}")
+                raise RuntimeError(f"login has no access to {database} on {server}")
+            except pyodbc.Error:
+                pass
+        if "08001" in msg or "Login timeout" in msg:
+            raise RuntimeError(f"can't reach SQL Server {server} from this machine")
+        raise
     conn.timeout = 30
     return conn, f"{server}/{database}"
 
@@ -165,7 +181,7 @@ def file_metric(m):
         mod = datetime.datetime.fromtimestamp(os.path.getmtime(f)).strftime("%d %b %Y")
         with open(f, encoding="utf-8") as fh:
             data = json.load(fh)
-        value = largest_list(data)
+        value = len(dig(data, m["list"]) or []) if m.get("list") else largest_list(data)
         note = f"file updated {mod}"
     as_on = m.get("as_on")
     if as_on:
@@ -178,6 +194,20 @@ def file_metric(m):
     if value is None:
         value = "—"
     return value, note
+
+
+def files_metric(m):
+    hits = sorted(glob.glob(os.path.join(APPS_DIR, m["files_glob"])))
+    if not hits:
+        raise RuntimeError(f"no files: {m['files_glob']} (in {APPS_DIR})")
+    rows = []
+    for f in hits:
+        try:
+            with open(f, encoding="utf-8") as fh:
+                rows.append([os.path.splitext(os.path.basename(f))[0], largest_list(json.load(fh))])
+        except Exception:
+            continue
+    return sorted(rows, key=lambda r: -r[1])
 
 
 def json_metric(m):
@@ -245,6 +275,8 @@ def collect_app(c):
             elif "json_glob" in m:
                 r = json_metric(m)
                 out.append({**base, "label": labels[0], **({"rows": [[k, v] for k, v in r]} if isinstance(r, list) else {"value": r})})
+            elif "files_glob" in m:
+                out.append({**base, "label": labels[0], "rows": files_metric(m)})
             elif "base_glob" in m:
                 v, note = file_metric(m)
                 out.append({**base, "label": labels[0], "value": v, "note": note})
